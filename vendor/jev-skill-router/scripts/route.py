@@ -248,7 +248,11 @@ def _run(
     inject_budget = inject_budget_s(env)
     budget = inject_budget if mode == MODE_INJECT else SHADOW_BUDGET_S
     try:
-        result = router_mod.suggest(client, request, ranked, budget=budget)
+        if env.get("JEV_ROUTER_RECIPE") == "short":
+            # Local Von: trigger phrases live in the full descriptions, not the short index lines.
+            result = router_mod.suggest_short(client, request, skills, budget=budget)
+        else:
+            result = router_mod.suggest(client, request, ranked, budget=budget)
         reason = result.reason
     except Exception as exc:  # noqa: BLE001 - fail-open: every failure becomes a logged row
         result = router_mod.Suggestion()
