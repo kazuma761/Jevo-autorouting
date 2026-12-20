@@ -916,7 +916,7 @@ async function launchCommand(argv: string[]): Promise<void> {
 
   // `jevo-claude` should just work: start the router when nothing answers on its port.
   const { ensureRouterRunning } = await import("./setup");
-  if (!(await ensureRouterRunning(config))) {
+  if (!(await ensureRouterRunning(config, { keepInstalled: true }))) {
     console.error(
       `Jevo is not answering on http://127.0.0.1:${config.listen.port}/. Start it with \`jevo\` and check \`jevo status\`.`,
     );

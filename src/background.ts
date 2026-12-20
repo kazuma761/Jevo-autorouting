@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -26,6 +26,27 @@ export function isAlive(pid: number): boolean {
   }
 }
 
+/**
+ * Whether `pid` is still the background router. A pid file survives a crash or a reboot, and
+ * the number can then belong to an unrelated process; on Linux its command line tells them
+ * apart. Elsewhere a live pid is taken at its word.
+ */
+export function isBackgroundServe(
+  pid: number,
+  platform: NodeJS.Platform = process.platform,
+  readCmdline: (pid: number) => string = (value) => readFileSync(`/proc/${value}/cmdline`, "utf8"),
+): boolean {
+  if (!isAlive(pid)) return false;
+  if (platform !== "linux") return true;
+  try {
+    const args = readCmdline(pid).split("\0");
+    return args.includes("serve") && args.includes("--foreground");
+  } catch (error) {
+    // /proc hidden from this user (hidepid): keep trusting the pid file.
+    return (error as NodeJS.ErrnoException).code !== "ENOENT";
+  }
+}
+
 export function readBackgroundPid(): number | undefined {
   try {
     const pid = Number.parseInt(readFileSync(backgroundPidPath(), "utf8").trim(), 10);
@@ -44,7 +65,7 @@ export interface BackgroundStatus {
 
 export function backgroundStatus(): BackgroundStatus {
   const pid = readBackgroundPid();
-  const running = pid !== undefined && isAlive(pid);
+  const running = pid !== undefined && isBackgroundServe(pid);
   return {
     running,
     ...(running && pid ? { pid } : {}),
@@ -79,13 +100,24 @@ export function startBackground(entry: ServeEntry, extraArgs: string[] = []): Ba
 export function stopBackground(): boolean {
   const pid = readBackgroundPid();
   rmSync(backgroundPidPath(), { force: true });
-  if (pid === undefined || !isAlive(pid)) return false;
+  if (pid === undefined || !isBackgroundServe(pid)) return false;
+  if (process.platform === "win32") {
+    // Windows ends a process without running its exit handlers, so the router could not stop
+    // the Von it started; ending the whole tree takes Von down with it.
+    const run = spawnSync("taskkill", stopCommandArgs(pid), { stdio: "ignore", windowsHide: true });
+    return run.status === 0;
+  }
   try {
     process.kill(pid);
     return true;
   } catch {
     return false;
   }
+}
+
+/** `taskkill` arguments that end the router and every process it started. */
+export function stopCommandArgs(pid: number): string[] {
+  return ["/pid", String(pid), "/T", "/F"];
 }
 
 /**
@@ -100,6 +132,11 @@ export function recordBackgroundPid(env: NodeJS.ProcessEnv = process.env): void 
   } catch {
     // best-effort
   }
+  // A clean exit leaves no pid behind for a later process to inherit; a restart that already
+  // recorded its own pid keeps it.
+  process.once("exit", () => {
+    if (readBackgroundPid() === process.pid) rmSync(backgroundPidPath(), { force: true });
+  });
 }
 
 /** Whether a Jevo router answers on this port. */

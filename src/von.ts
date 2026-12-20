@@ -2,6 +2,7 @@ import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isAlive } from "./background";
 import { brainCredentialName } from "./brain";
 import type { Config } from "./config";
 import { getCredential, setCredential } from "./credentials";
@@ -258,6 +259,9 @@ export class VonManager {
   private installing: Promise<void> | undefined;
   private starting: Promise<void> | undefined;
   private port: number;
+  /** Bumped by stop(): a start() begun before it gives up instead of starting Von anyway. */
+  private generation = 0;
+  private startingGeneration = 0;
   private readonly getConfig: () => Config;
 
   constructor(getConfig: () => Config) {
@@ -328,8 +332,10 @@ export class VonManager {
     this.installing = (async () => {
       this.phase = "installing";
       this.error = undefined;
+      let locked = false;
       try {
         mkdirSync(vonDir(), { recursive: true });
+        locked = takeInstallLock();
         if (!isVonInstalled()) {
           const uv = hasCommand("uv");
           const python = uv ? undefined : findPython();
@@ -364,6 +370,7 @@ export class VonManager {
         this.log(this.error);
         throw error;
       } finally {
+        if (locked) rmSync(installLockPath(), { force: true });
         this.installing = undefined;
       }
     })();
@@ -372,16 +379,28 @@ export class VonManager {
 
   /** Start Von (installing it first when needed) and wait until it answers a decision. */
   start(): Promise<void> {
-    if (this.starting) return this.starting;
-    this.starting = (async () => {
+    if (this.starting && this.startingGeneration === this.generation) return this.starting;
+    // A start that stop() cancelled may still be winding down: this one waits for it.
+    const previous = this.starting;
+    const generation = this.generation;
+    this.startingGeneration = generation;
+    const stopped = () => this.generation !== generation;
+    let run: Promise<void> | undefined;
+    run = (async () => {
       try {
+        // Always yields once, so `run` is assigned before the finally below reads it.
+        await previous?.catch(() => {});
+        if (stopped()) return;
         const config = this.getConfig();
         this.port = config.von.port;
         if (!isVonInstalled() || !vonWeightsReady()) await this.install();
+        if (stopped()) return;
         const key = ensureVonKey();
         this.phase = "starting";
         this.error = undefined;
-        if (!(await healthy(this.port))) {
+        const up = await healthy(this.port);
+        if (stopped()) return;
+        if (!up) {
           this.step = `Starting Von on 127.0.0.1:${this.port}`;
           this.child?.kill();
           const child = spawn(venvExecutable(vonVenvDir(), "von"), vonServeArgs(config), {
@@ -406,36 +425,71 @@ export class VonManager {
           });
           const deadline = Date.now() + 120_000;
           while (!(await healthy(this.port))) {
+            if (stopped()) return;
             if ((this.phase as VonPhase) === "error") throw new Error(this.error);
             if (Date.now() > deadline) throw new Error("Von did not come up within 2 minutes.");
             await new Promise((resolve) => setTimeout(resolve, 500));
           }
         }
+        if (stopped()) return;
         this.step = "Loading the Von model into memory";
-        if (!(await warmUp(this.port, key, 180_000))) {
+        const warm = await warmUp(this.port, key, 180_000);
+        if (stopped()) return;
+        if (!warm) {
           throw new Error("Von is up but did not answer a test decision. Check its log.");
         }
         this.phase = "running";
         this.step = undefined;
         this.log(`Von is answering on 127.0.0.1:${this.port}.`);
       } catch (error) {
+        if (stopped()) return;
         this.phase = "error";
         this.error = error instanceof Error ? error.message : String(error);
         throw error;
       } finally {
-        this.starting = undefined;
+        if (this.starting === run) this.starting = undefined;
       }
     })();
-    return this.starting;
+    this.starting = run;
+    return run;
   }
 
   stop(): void {
+    this.generation += 1;
     const child = this.child;
     this.child = undefined;
     child?.kill();
     this.step = undefined;
     this.phase = isVonInstalled() ? "stopped" : "not-installed";
   }
+}
+
+function installLockPath(): string {
+  return join(vonDir(), "install.lock");
+}
+
+/**
+ * One install at a time across processes: `jevo setup` or `jevo von install` in a terminal must
+ * not delete the venv under a router that is installing into it.
+ */
+function takeInstallLock(): boolean {
+  const path = installLockPath();
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      writeFileSync(path, `${process.pid}\n`, { flag: "wx" });
+      return true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      const owner = Number.parseInt(readFileSync(path, "utf8").trim(), 10);
+      if (Number.isInteger(owner) && owner > 0 && owner !== process.pid && isAlive(owner)) {
+        throw new Error(
+          `Von is being installed by another Jevo process (pid ${owner}). Wait for it, then check: jevo von status`,
+        );
+      }
+      rmSync(path, { force: true });
+    }
+  }
+  throw new Error(`Could not take the Von install lock at ${path}.`);
 }
 
 /** Last lines of Von's log on disk, for `jevo von status` when no server holds them. */

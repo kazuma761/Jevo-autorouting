@@ -546,3 +546,48 @@ describe("admin config writes", () => {
     expect(rejected.status).toBe(400);
   });
 });
+
+describe("brain mode and Von routes", () => {
+  it("refuses a cross-site or body-less request that would install or start Von", async () => {
+    writeConfig(process.env.JEVO_CONFIG ?? "", [baseProvider("alpha")]);
+    const state: AppState = { config: parseConfig({ providers: [baseProvider("alpha")] }) };
+    const app = createAdminApp(state);
+
+    for (const path of ["/von/install", "/von/start", "/von/stop"]) {
+      expect((await app.request(path, { method: "POST" })).status).toBe(403);
+      const crossSite = await app.request(path, {
+        method: "POST",
+        headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
+        body: "{}",
+      });
+      expect(crossSite.status).toBe(403);
+    }
+    const plain = await app.request("/brain-mode", {
+      method: "PUT",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ mode: "offline" }),
+    });
+    expect(plain.status).toBe(403);
+    expect(loadConfig()?.brainMode).toBe("online");
+  });
+
+  it("switches the mode from the dashboard", async () => {
+    writeConfig(process.env.JEVO_CONFIG ?? "", [baseProvider("alpha")]);
+    const state: AppState = { config: parseConfig({ providers: [baseProvider("alpha")] }) };
+    const app = createAdminApp(state);
+    const response = await app.request("/brain-mode", {
+      method: "PUT",
+      headers: { "content-type": "application/json", "sec-fetch-site": "same-origin" },
+      body: JSON.stringify({ mode: "offline" }),
+    });
+    expect(response.status).toBe(200);
+    expect(state.config.brainMode).toBe("offline");
+    expect(loadConfig()?.brainMode).toBe("offline");
+    const started = await app.request("/von/start", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    expect(started.status).toBe(202);
+  });
+});

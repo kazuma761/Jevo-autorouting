@@ -70,7 +70,7 @@ if (await portInUse(APP_PORT)) {
 run("vp", ["-C", "web", "dev"]);
 
 setTimeout(() => {
-  run("tsx", ["watch", "src/cli.ts", "serve", ...process.argv.slice(2)], {
+  run("tsx", ["watch", "src/cli.ts", "serve", "--foreground", ...process.argv.slice(2)], {
     JEVO_WEB_DEV: WEB_DEV_URL,
   });
 }, 1_200);

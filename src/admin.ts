@@ -1,6 +1,6 @@
 import { hostname } from "node:os";
 
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 
 import { computeActivityReport } from "./activity";
@@ -50,7 +50,6 @@ import { getCredential, removeCredential, setCredential } from "./credentials";
 import { createKey, hasKeys, listKeysWithUsage, revokeKey, updateKey } from "./keys";
 import { readRecords, subscribeLedger, type LedgerRecord } from "./ledger";
 import type { ServerLifecycle } from "./lifecycle";
-import type { VonManager } from "./von";
 import { loadModelSyncState, runModelSync } from "./model-sync";
 import { canonicalModelId, canonicalModels } from "./models";
 import { loadPricingSnapshot } from "./modelsdev";
@@ -62,6 +61,7 @@ import { claudeCodeModels, deriveRoutings, deriveTiers, desktopModels } from "./
 import { summarize } from "./stats";
 import type { TunnelManager } from "./tunnel";
 import type { UpdateManager, UpdateStatus } from "./updates";
+import type { VonManager } from "./von";
 
 export interface AppState {
   config: Config;
@@ -533,9 +533,25 @@ export function createAdminApp(state: AppState): Hono {
     });
   };
 
+  // These routes install packages and start a local server. A web page in the user's browser can
+  // send a body-less cross-site POST without a CORS preflight; requiring a JSON content type
+  // forces one (which this API never grants), and browsers mark cross-site calls outright.
+  const sameSiteJson = (c: Context): Response | undefined => {
+    const contentType = (c.req.header("content-type") ?? "").toLowerCase();
+    if (
+      !contentType.startsWith("application/json") ||
+      c.req.header("sec-fetch-site") === "cross-site"
+    ) {
+      return c.json({ error: "send application/json from the dashboard or the jevo CLI" }, 403);
+    }
+    return undefined;
+  };
+
   app.get("/brain-mode", async (c) => c.json(await brainModePayload(state.config)));
 
   app.put("/brain-mode", async (c) => {
+    const refused = sameSiteJson(c);
+    if (refused) return refused;
     const body = asRecord(await c.req.json().catch(() => ({})));
     if (body.mode !== "online" && body.mode !== "offline") {
       return c.json({ error: 'mode must be "online" or "offline"' }, 400);
@@ -548,16 +564,22 @@ export function createAdminApp(state: AppState): Hono {
   });
 
   app.post("/von/install", async (c) => {
+    const refused = sameSiteJson(c);
+    if (refused) return refused;
     kickVon("install");
     return c.json(await brainModePayload(state.config), 202);
   });
 
   app.post("/von/start", async (c) => {
+    const refused = sameSiteJson(c);
+    if (refused) return refused;
     kickVon("start");
     return c.json(await brainModePayload(state.config), 202);
   });
 
   app.post("/von/stop", async (c) => {
+    const refused = sameSiteJson(c);
+    if (refused) return refused;
     state.von?.stop();
     return c.json(await brainModePayload(state.config));
   });

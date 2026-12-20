@@ -2,6 +2,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vite-plus/test";
 
+import { isBackgroundServe, stopCommandArgs } from "./background";
 import { activeBrainPicksEffort, activeBrains, vonBrain } from "./brain";
 import { claudeSpawnTarget, pickWindowsClaude } from "./claude-code";
 import { parseConfig } from "./config";
@@ -227,5 +228,35 @@ describe("online and offline decision model", () => {
     // The TypeSafe key never goes to Von.
     expect(skillRouterTarget({ TYPESAFE_API_KEY: "env-ts" }, offline, () => undefined).key).toBeUndefined();
     expect(skillRouterTarget({ TYPESAFE_API_KEY: "env-ts" }, null, credential)).toEqual({ key: "env-ts" });
+  });
+});
+
+describe("background router pid file", () => {
+  it("tells the router from an unrelated process that reused its pid", () => {
+    const cmdline = (args: string[]) => () => args.join("\0") + "\0";
+    const pid = process.pid;
+    expect(
+      isBackgroundServe(pid, "linux", cmdline(["/usr/bin/node", "/repo/dist/cli.mjs", "serve", "--foreground"])),
+    ).toBe(true);
+    expect(isBackgroundServe(pid, "linux", cmdline(["/usr/sbin/sshd", "-D"]))).toBe(false);
+    expect(isBackgroundServe(pid, "darwin", cmdline(["anything"]))).toBe(true);
+    const gone = () => {
+      throw Object.assign(new Error("gone"), { code: "ENOENT" });
+    };
+    expect(isBackgroundServe(pid, "linux", gone)).toBe(false);
+    const hidden = () => {
+      throw Object.assign(new Error("hidden"), { code: "EACCES" });
+    };
+    expect(isBackgroundServe(pid, "linux", hidden)).toBe(true);
+  });
+
+  it("treats a pid that no longer exists as not running", () => {
+    expect(isBackgroundServe(2 ** 22 + 12345, "linux", () => "serve\0--foreground\0")).toBe(false);
+  });
+});
+
+describe("stopping the background router on Windows", () => {
+  it("ends the whole process tree so Von stops with the router", () => {
+    expect(stopCommandArgs(4321)).toEqual(["/pid", "4321", "/T", "/F"]);
   });
 });

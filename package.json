@@ -34,7 +34,7 @@
     "web:dev": "vp -C web dev",
     "web:build": "vp -C web build",
     "typecheck:web": "tsc -p web/tsconfig.json",
-    "start": "node dist/cli.mjs serve",
+    "start": "node dist/cli.mjs serve --foreground",
     "check": "vp check --fix",
     "lint": "vp lint --fix",
     "fmt": "vp fmt",

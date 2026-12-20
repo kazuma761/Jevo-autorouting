@@ -10,7 +10,13 @@ import { findClaudeCodePath } from "./claude-code";
 import { type BrainMode, type Config, loadConfig, parseConfig, saveConfig } from "./config";
 import { getCredential } from "./credentials";
 import { configPath } from "./paths";
-import { ensureService, resolveServeEntry, type ServeEntry } from "./service";
+import {
+  ensureService,
+  resolveServeEntry,
+  type ServeEntry,
+  servicePlistPath,
+  startService,
+} from "./service";
 import {
   findPython,
   isVonInstalled,
@@ -193,12 +199,25 @@ async function ask(question: string, choices: string[], fallback: string): Promi
   }
 }
 
-/** Start the router in the background (launchd on macOS, a detached process elsewhere). */
-export async function ensureRouterRunning(config: Config): Promise<boolean> {
+/**
+ * Start the router in the background (launchd on macOS, a detached process elsewhere).
+ * `keepInstalled` starts an installed LaunchAgent as it is: `launch claude` from another checkout
+ * must not repoint the user's service at itself.
+ */
+export async function ensureRouterRunning(
+  config: Config,
+  options: { keepInstalled?: boolean } = {},
+): Promise<boolean> {
   if (await routerHealthy(config.listen.port)) return true;
-  const entry = resolveServeEntry();
-  if (process.platform === "darwin") ensureService({ entry });
-  else startBackground(entry);
+  try {
+    const entry = resolveServeEntry();
+    if (process.platform !== "darwin") startBackground(entry);
+    else if (options.keepInstalled && existsSync(servicePlistPath())) startService();
+    else ensureService({ entry });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return false;
+  }
   return waitForRouter(config.listen.port);
 }
 
@@ -371,7 +390,16 @@ export async function vonCommand(sub: string | undefined): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    await fetch(`${api}/von/${sub}`, { method: "POST" });
+    const response = await fetch(`${api}/von/${sub}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    if (!response.ok) {
+      console.error(`The router refused: HTTP ${response.status}`);
+      process.exitCode = 1;
+      return;
+    }
     console.log(sub === "start" ? "Von is starting. Check: jevo von status" : "Von stopped.");
     return;
   }

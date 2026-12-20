@@ -2,9 +2,9 @@
 
 Every command works against the same `~/.config/jevo/config.json` the dashboard edits.
 
-- `jevo` / `jevo serve` — start the local proxy (default). On macOS this installs a LaunchAgent, keeps it running in the background, and returns; on other platforms it serves in the foreground. Use `--foreground` for an attached process on macOS
-- `jevo stop [--uninstall]` — stop the macOS background service (`--uninstall` also removes the LaunchAgent)
-- `jevo status` — LaunchAgent state, pid, and recent serve log (macOS)
+- `jevo` / `jevo serve` — start the local proxy (default). On macOS this installs a LaunchAgent; on Linux and Windows it starts a detached background process (pid in `~/.local/share/jevo/serve.pid`). Either way it returns once the router answers. Use `--foreground` for an attached process (systemd units, containers, `pnpm dev`)
+- `jevo stop [--uninstall]` — stop the background router (on macOS, `--uninstall` also removes the LaunchAgent)
+- `jevo status` — background state (the LaunchAgent on macOS), pid, and recent serve log
 - `jevo init` — setup wizard for the first provider (non-interactive: writes an example config)
 - `jevo add [provider]` — add or update a provider; interactive picker, live model discovery, auto tiers
 - `jevo providers` — list configured providers with key source and model count
