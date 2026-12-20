@@ -11,7 +11,14 @@ import { type BrainMode, type Config, loadConfig, parseConfig, saveConfig } from
 import { getCredential } from "./credentials";
 import { configPath } from "./paths";
 import { ensureService, resolveServeEntry, type ServeEntry } from "./service";
-import { findPython, isVonInstalled, pythonInstallHint, VonManager, vonWeightsReady } from "./von";
+import {
+  findPython,
+  isVonInstalled,
+  pythonInstallHint,
+  VonManager,
+  vonLogPath,
+  vonWeightsReady,
+} from "./von";
 
 /**
  * `jevo setup`: one command from a fresh clone to a working `jevo-claude`, on macOS, Linux and
@@ -349,7 +356,13 @@ export async function vonCommand(sub: string | undefined): Promise<void> {
   const config = loadConfig() ?? parseConfig({});
   const api = `http://127.0.0.1:${config.listen.port}/api`;
   if (sub === "install") {
-    await installVonWithProgress(config);
+    try {
+      await installVonWithProgress(config);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      console.error(`Full log: ${vonLogPath()}`);
+      process.exitCode = 1;
+    }
     return;
   }
   if (sub === "start" || sub === "stop") {

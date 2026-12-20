@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, win32 } from "node:path";
 
 import type { ApplyOptions } from "./clients";
 import { dataDir } from "./paths";
@@ -444,9 +444,10 @@ export function claudeSpawnTarget(
   if (platform !== "win32" || claudePath.toLowerCase().endsWith(".exe")) {
     return { command: claudePath, prefix: [] };
   }
-  const dir = dirname(claudePath);
+  // Windows path rules on purpose, so this behaves the same when checked from another OS.
+  const dir = win32.dirname(claudePath);
   for (const file of ["cli.js", "cli.mjs"]) {
-    const cli = join(dir, "node_modules", "@anthropic-ai", "claude-code", file);
+    const cli = win32.join(dir, "node_modules", "@anthropic-ai", "claude-code", file);
     if (exists(cli)) return { command: process.execPath, prefix: [cli] };
   }
   return { command: claudePath, prefix: [], shell: true };

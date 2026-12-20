@@ -147,12 +147,12 @@ export function installPlan(options: {
   python?: string[];
   uv?: boolean;
   platform?: NodeJS.Platform;
-}): Array<{ step: string; command: string[] }> {
+}): Array<{ step: string; command: string[]; fallback?: string[] }> {
   const platform = options.platform ?? process.platform;
   const py = venvExecutable(options.venv, "python", platform);
   // macOS wheels are CPU/MPS already; elsewhere the default torch wheel bundles CUDA (GBs).
   const torchIndex = platform === "darwin" ? [] : ["--index-url", TORCH_CPU_INDEX];
-  const plan: Array<{ step: string; command: string[] }> = [];
+  const plan: Array<{ step: string; command: string[]; fallback?: string[] }> = [];
   if (options.uv) {
     plan.push({
       step: "Creating Von's Python environment",
@@ -173,6 +173,9 @@ export function installPlan(options: {
   plan.push({
     step: "Installing torch (CPU build)",
     command: [...pip, ...torchIndex, "torch"],
+    // A network that blocks download.pytorch.org still reaches PyPI: the default wheel is
+    // larger but works the same on CPU.
+    ...(torchIndex.length > 0 ? { fallback: [...pip, "torch"] } : {}),
   });
   plan.push({ step: "Installing von-sdk", command: [...pip, VON_PACKAGE] });
   return plan;
@@ -336,8 +339,14 @@ export class VonManager {
             );
           }
           rmSync(vonVenvDir(), { recursive: true, force: true });
-          for (const { step, command } of installPlan({ venv: vonVenvDir(), python, uv })) {
-            await this.run(step, command);
+          for (const { step, command, fallback } of installPlan({ venv: vonVenvDir(), python, uv })) {
+            try {
+              await this.run(step, command);
+            } catch (error) {
+              if (!fallback) throw error;
+              this.log("CPU-only torch index unreachable; installing torch from PyPI instead.");
+              await this.run(`${step}, from PyPI`, fallback);
+            }
           }
           writeFileSync(readyMarker(), `${JSON.stringify({ at: new Date().toISOString() })}\n`);
         }
