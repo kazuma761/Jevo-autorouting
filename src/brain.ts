@@ -1,5 +1,5 @@
 import { withOpenRouterAttribution } from "./auth";
-import type { BrainConfig } from "./config";
+import type { BrainConfig, Config } from "./config";
 import { getCredential } from "./credentials";
 import type { Usage } from "./pricing";
 import { configuredRetries, describeFailure, isRetryableStatus, withRetry } from "./retry";
@@ -67,6 +67,14 @@ export const JEV_CHANNELS: JevChannel[] = [
     hint: "Account ID from the Cloudflare dashboard overview; API token needs Workers AI permission.",
   },
   {
+    id: "von",
+    label: "Von (offline, this machine)",
+    baseUrl: "http://127.0.0.1:8100/v1/systemone",
+    model: "von-latest",
+    apiKeyEnv: "VON_API_KEY",
+    hint: "Runs on this machine's CPU. Jevo installs and starts it in offline mode.",
+  },
+  {
     id: "custom",
     label: "Custom endpoint",
     baseUrl: "",
@@ -83,6 +91,32 @@ export function findJevChannel(id: string): JevChannel | undefined {
 
 export function brainCredentialName(channel: string): string {
   return `brain:${channel}`;
+}
+
+/** The brain offline mode routes with: Von on this machine, never a hosted channel. */
+export function vonBrain(config: Pick<Config, "von">): BrainConfig {
+  return {
+    channel: "von",
+    baseUrl: `http://127.0.0.1:${config.von.port}/v1/systemone`,
+    model: "von-latest",
+    apiKeyEnv: "VON_API_KEY",
+    // Von answers in well under a second on CPU; a cold start after boot can take longer.
+    timeoutMs: 8_000,
+    minConfidence: 0.6,
+  };
+}
+
+/** The brains that route right now: the configured ones online, Von alone offline. */
+export function activeBrains(config: Config): BrainConfig[] {
+  return config.brainMode === "offline" ? [vonBrain(config)] : config.routing.brains;
+}
+
+/**
+ * Whether the brain also picks a thinking level. Von's effort answers are erratic (5/20 in
+ * Jevo's routing report), so offline mode leaves effort to `routing.defaultEffort`.
+ */
+export function activeBrainPicksEffort(config: Config): boolean {
+  return config.brainMode !== "offline" && config.routing.brainPicksEffort;
 }
 
 /** Workers AI REST endpoint for a Cloudflare account. */

@@ -230,12 +230,29 @@ export function claudeCodeEnvAssignments(options: {
   return Object.entries(claudeCodeEnv(options)).map(([key, value]) => `${key}=${value}`);
 }
 
+/** On Windows `where` lists every PATHEXT match; an .exe beats the npm .cmd, which beats the rest. */
+export function pickWindowsClaude(lines: string[]): string | undefined {
+  const rank = (path: string) => {
+    const lower = path.toLowerCase();
+    if (lower.endsWith(".exe")) return 0;
+    if (lower.endsWith(".cmd") || lower.endsWith(".bat")) return 1;
+    return 2;
+  };
+  return [...lines].filter(Boolean).sort((a, b) => rank(a) - rank(b))[0];
+}
+
 export function findClaudeCodePath(): string | undefined {
   const viaPath = spawnSync(process.platform === "win32" ? "where" : "which", ["claude"], {
     encoding: "utf8",
+    windowsHide: true,
   });
-  const fromPath = viaPath.stdout?.trim().split(/\r?\n/)[0];
-  if (fromPath && existsSync(fromPath)) return fromPath;
+  const lines = (viaPath.stdout ?? "")
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && existsSync(line));
+  const fromPath = process.platform === "win32" ? pickWindowsClaude(lines) : lines[0];
+  if (fromPath) return fromPath;
 
   const home = homedir();
   const name = process.platform === "win32" ? "claude.exe" : "claude";
@@ -415,6 +432,27 @@ export function clearTmuxOutrankingAuth(run: typeof spawnSync = spawnSync): void
 }
 
 /**
+ * How to start Claude Code. Node will not spawn a Windows `.cmd` without a shell, and through
+ * cmd.exe the inline `--settings` JSON loses its quotes, so the npm shim is skipped: its
+ * `cli.js` runs under this Node directly. A native `claude.exe` starts as is.
+ */
+export function claudeSpawnTarget(
+  claudePath: string,
+  platform: NodeJS.Platform = process.platform,
+  exists: (path: string) => boolean = existsSync,
+): { command: string; prefix: string[]; shell?: boolean } {
+  if (platform !== "win32" || claudePath.toLowerCase().endsWith(".exe")) {
+    return { command: claudePath, prefix: [] };
+  }
+  const dir = dirname(claudePath);
+  for (const file of ["cli.js", "cli.mjs"]) {
+    const cli = join(dir, "node_modules", "@anthropic-ai", "claude-code", file);
+    if (exists(cli)) return { command: process.execPath, prefix: [cli] };
+  }
+  return { command: claudePath, prefix: [], shell: true };
+}
+
+/**
  * Spawns Claude Code with Jevo env vars, Ollama-style. Returns the process
  * exit code (or 1 when the binary is missing).
  */
@@ -443,10 +481,12 @@ export async function launchClaudeCode(options: ClaudeCodeLaunchOptions): Promis
   const env = launchEnv(process.env, jevoEnv);
   clearTmuxOutrankingAuth();
 
+  const target = claudeSpawnTarget(claudePath);
   return await new Promise<number>((resolve, reject) => {
-    const child = spawn(claudePath, args, {
+    const child = spawn(target.command, [...target.prefix, ...args], {
       stdio: "inherit",
       env,
+      ...(target.shell ? { shell: true } : {}),
     });
     child.on("error", reject);
     child.on("close", (code, signal) => {

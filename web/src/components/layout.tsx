@@ -9,6 +9,8 @@ import {
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 
+import { BrainModeSwitch } from "@/components/brain-mode";
+
 import { ErrorBoundary } from "@/components/error-boundary";
 import { ModeToggle } from "@/components/mode-toggle";
 import {
@@ -161,10 +163,7 @@ export function Layout() {
             <span className="text-muted-foreground/50">/</span>
             <span className="truncate text-xs font-semibold">{pageName}</span>
           </div>
-          <span className="hidden items-center gap-2 text-[11px] text-muted-foreground sm:flex">
-            <span className="size-1.5 rounded-full bg-emerald-500" />
-            Local dashboard
-          </span>
+          <BrainModeSwitch />
         </header>
         <main className="min-w-0 flex-1 px-5 py-8 md:px-10 md:py-10">
           <div className="mx-auto max-w-6xl">

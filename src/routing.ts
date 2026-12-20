@@ -1,5 +1,11 @@
 import { saveBody } from "./bodies";
-import { askJev, consumeAskJevFailure, type BrainVerdict } from "./brain";
+import {
+  activeBrainPicksEffort,
+  activeBrains,
+  askJev,
+  consumeAskJevFailure,
+  type BrainVerdict,
+} from "./brain";
 import {
   clampEffort,
   effectiveCapabilities,
@@ -1402,7 +1408,7 @@ export async function decideRoute(
     };
   }
 
-  const brains = config.routing.brains;
+  const brains = activeBrains(config);
   if (brains.length === 0) {
     return {
       error:
@@ -1416,7 +1422,7 @@ export async function decideRoute(
   const guard = config.routing.quotaGuard;
   const conversationTokens = requestTokens(body, compactionEstimate);
   const requestedEffort = headerEffort(headers);
-  const brainPicksEffort = config.routing.brainPicksEffort;
+  const brainPicksEffort = activeBrainPicksEffort(config);
   const defaultEffort = brainEffort(config.routing.defaultEffort);
   const minEffort = requestedEffort ?? (brainPicksEffort ? undefined : defaultEffort);
 

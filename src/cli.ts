@@ -6,6 +6,8 @@ import { serve } from "@hono/node-server";
 import type { AppState } from "./admin";
 import { brainCredentialName, findJevChannel } from "./brain";
 import { launchBrowser, openBrowserOnce } from "./browser";
+import { backgroundStatus, recordBackgroundPid, stopBackground } from "./background";
+import { VonManager } from "./von";
 import { catalogPath, discoverProviderModels, loadCatalog, refreshCatalog } from "./catalog";
 import { catalogStatus, refreshCatalogCaches, scheduleCatalogSync } from "./catalog-sync";
 import {
@@ -368,6 +370,9 @@ async function doctor(network: boolean): Promise<void> {
     console.log("identity (same model, different ids):");
     for (const line of lines) console.log(line);
   }
+  console.log(
+    `  mode:    ${config.brainMode === "offline" ? `offline (Von on 127.0.0.1:${config.von.port})` : "online"}`,
+  );
   const brains = config.routing.brains;
   if (brains.length === 0) {
     console.log("  brains:  (none) — jevonian/auto is disabled until one is configured");
@@ -909,6 +914,15 @@ async function launchCommand(argv: string[]): Promise<void> {
     process.exit(1);
   }
 
+  // `jevo-claude` should just work: start the router when nothing answers on its port.
+  const { ensureRouterRunning } = await import("./setup");
+  if (!(await ensureRouterRunning(config))) {
+    console.error(
+      `Jevo is not answering on http://127.0.0.1:${config.listen.port}/. Start it with \`jevo\` and check \`jevo status\`.`,
+    );
+    process.exit(1);
+  }
+
   const model = launchFlags.model?.trim() || undefined;
   const extra = [...positionals, ...passthrough];
   const { launchClaudeCode } = await import("./claude-code");
@@ -986,10 +1000,22 @@ function printServiceStatus(): void {
   }
 }
 
+function printBackgroundStatus(): void {
+  const status = backgroundStatus();
+  console.log(`running: ${status.running ? "yes" : "no"}`);
+  if (status.pid) console.log(`pid:     ${status.pid}`);
+  console.log(`log:     ${status.logPath}`);
+  const tail = readServeLogTail(12);
+  if (tail) {
+    console.log("");
+    console.log("recent log:");
+    console.log(tail);
+  }
+}
+
 async function stopCommand(): Promise<void> {
   if (process.platform !== "darwin") {
-    console.error("Background service control is only available on macOS.");
-    process.exitCode = 1;
+    console.log(stopBackground() ? "stopped" : "Jevo was not running in the background.");
     return;
   }
   try {
@@ -1008,7 +1034,8 @@ async function stopCommand(): Promise<void> {
 }
 
 async function statusCommand(): Promise<void> {
-  printServiceStatus();
+  if (process.platform === "darwin") printServiceStatus();
+  else printBackgroundStatus();
 }
 
 async function main(): Promise<void> {
@@ -1052,6 +1079,15 @@ async function main(): Promise<void> {
     await skillRouteCommand();
   } else if (command === "launch") {
     await launchCommand(process.argv.slice(3));
+  } else if (command === "setup") {
+    const { setupCommand } = await import("./setup");
+    await setupCommand(flags);
+  } else if (command === "mode") {
+    const { modeCommand } = await import("./setup");
+    await modeCommand(rest[0]);
+  } else if (command === "von") {
+    const { vonCommand } = await import("./setup");
+    await vonCommand(rest[0]);
   } else if (command === "serve") {
     // macOS default: install/start a LaunchAgent and exit. Foreground only when
     // launchd is already driving us, or the user asked for it / one-shot flags.
@@ -1059,7 +1095,6 @@ async function main(): Promise<void> {
       isManagedByLaunchd() ||
       "foreground" in flags ||
       "fg" in flags ||
-      process.platform !== "darwin" ||
       "tunnel" in flags ||
       "no-tunnel" in flags;
     if (!foreground) {
@@ -1119,7 +1154,8 @@ async function main(): Promise<void> {
     if (!tunnelConfig.enabled) tunnel.cleanup();
     const lifecycle = new ServerLifecycle();
     const updates = new UpdateManager({ cachePath: updateStatePath() });
-    const state: AppState = { config, tunnel, lifecycle, updates };
+    const von = new VonManager(() => state.config);
+    const state: AppState = { config, tunnel, lifecycle, updates, von };
     // Vendor model lists change between releases. Discovery appends what it finds so a new id
     // becomes routable without re-running setup; it never removes or reorders.
     scheduleModelSync({
@@ -1240,12 +1276,23 @@ async function main(): Promise<void> {
           }, 500);
           poll.unref?.();
         }
+        recordBackgroundPid();
+        console.log(`brain: ${config.brainMode === "offline" ? "offline (Von on this machine)" : "online (Jev)"}`);
+        if (config.brainMode === "offline") {
+          console.log("von: starting (first run installs it and downloads ~3 GB)…");
+          void von
+            .start()
+            .then(() => console.log(`von: answering on 127.0.0.1:${state.config.von.port}`))
+            .catch((error: unknown) =>
+              console.log(`von: ${error instanceof Error ? error.message : String(error)}`),
+            );
+        }
         openBrowser(url);
       },
     );
   } else {
     console.log(
-      "Usage: jevonian [serve|stop|status|add|providers|remove|report|doctor|models|pricing|refresh|quota|update|launch|init]",
+      "Usage: jevonian [setup|serve|stop|status|mode|von|add|providers|remove|report|doctor|models|pricing|refresh|quota|update|launch|init]",
     );
     process.exit(1);
   }
@@ -1253,6 +1300,29 @@ async function main(): Promise<void> {
 
 async function ensurePersistentServe(): Promise<void> {
   notifyCachedUpdate();
+  if (process.platform !== "darwin") {
+    // Linux and Windows have no launchd: a detached `serve --foreground` with a pid file.
+    const config = loadConfig() ?? parseConfig({});
+    const url = `http://${config.listen.host === "0.0.0.0" ? "127.0.0.1" : config.listen.host}:${config.listen.port}/`;
+    const { ensureRouterRunning } = await import("./setup");
+    const before = backgroundStatus().running;
+    if (!(await ensureRouterRunning(config))) {
+      console.error(`Jevo did not start. Its log: ${backgroundStatus().logPath}`);
+      console.error("Run it in this terminal to see why: jevo serve --foreground");
+      process.exitCode = 1;
+      return;
+    }
+    const status = backgroundStatus();
+    console.log(before ? "Jevo is already running in the background." : "Jevo is now running in the background.");
+    console.log(`dashboard: ${url}`);
+    if (status.pid) console.log(`pid:       ${status.pid}`);
+    console.log(`log:       ${status.logPath}`);
+    console.log("stop:      jevo stop");
+    console.log("status:    jevo status");
+    console.log("foreground: jevo serve --foreground");
+    openBrowser(url);
+    return;
+  }
   try {
     const { status, action } = ensureService();
     const config = loadConfig() ?? parseConfig({});

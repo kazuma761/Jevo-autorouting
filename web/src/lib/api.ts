@@ -546,6 +546,36 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body;
 }
 
+export type BrainModeName = "online" | "offline";
+
+export type VonPhaseView =
+  | "not-installed"
+  | "installing"
+  | "installed"
+  | "starting"
+  | "running"
+  | "stopped"
+  | "error";
+
+export interface VonStatusView {
+  phase: VonPhaseView;
+  installed: boolean;
+  weightsReady: boolean;
+  running: boolean;
+  port: number;
+  pid?: number;
+  step?: string;
+  error?: string;
+  log: string[];
+  dir: string;
+}
+
+export interface BrainModeView {
+  mode: BrainModeName;
+  online: { brains: Array<{ channel: string; keySource: string }>; ready: boolean };
+  von?: VonStatusView;
+}
+
 export interface PriceInfo {
   input: number;
   output: number;
@@ -555,6 +585,12 @@ export interface PriceInfo {
 
 export const api = {
   state: () => request<StateResponse>("/api/state"),
+  brainMode: () => request<BrainModeView>("/api/brain-mode"),
+  setBrainMode: (mode: BrainModeName) =>
+    request<BrainModeView>("/api/brain-mode", { method: "PUT", body: JSON.stringify({ mode }) }),
+  installVon: () => request<BrainModeView>("/api/von/install", { method: "POST" }),
+  startVon: () => request<BrainModeView>("/api/von/start", { method: "POST" }),
+  stopVon: () => request<BrainModeView>("/api/von/stop", { method: "POST" }),
   models: () => request<{ models: ModelView[]; canonicals: CanonicalModelView[] }>("/api/models"),
   prices: (provider: string) =>
     request<{ provider: string; prices: Record<string, PriceInfo> }>(

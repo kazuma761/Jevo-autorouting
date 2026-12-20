@@ -22,7 +22,7 @@ import {
 } from "./auth";
 import { saveBody } from "./bodies";
 import { decodeBody } from "./body-encoding";
-import { askJevRaw } from "./brain";
+import { activeBrains, askJevRaw } from "./brain";
 import { effectiveCapabilities, isReasoningEffort, type ReasoningEffort } from "./capabilities";
 import { chatToAnthropicStream } from "./chat-anthropic-stream";
 import { isClaudeGatewayRequest, resolveClaudeGatewayModel } from "./claude-gateway";
@@ -499,7 +499,7 @@ async function compactForOverflow(
   config: Config,
   body: Record<string, unknown>,
 ): Promise<CompactOutcome> {
-  const brains = config.routing.brains;
+  const brains = activeBrains(config);
   if (brains.length === 0) return { ok: false, error: "no Jev brain is configured" };
   const messages = normalizeTranscript(body);
   if (messages.length === 0) return { ok: false, error: "the request has no messages to compact" };

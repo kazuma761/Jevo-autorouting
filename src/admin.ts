@@ -50,6 +50,7 @@ import { getCredential, removeCredential, setCredential } from "./credentials";
 import { createKey, hasKeys, listKeysWithUsage, revokeKey, updateKey } from "./keys";
 import { readRecords, subscribeLedger, type LedgerRecord } from "./ledger";
 import type { ServerLifecycle } from "./lifecycle";
+import type { VonManager } from "./von";
 import { loadModelSyncState, runModelSync } from "./model-sync";
 import { canonicalModelId, canonicalModels } from "./models";
 import { loadPricingSnapshot } from "./modelsdev";
@@ -69,6 +70,8 @@ export interface AppState {
   lifecycle?: ServerLifecycle;
   restart?: () => void | Promise<void>;
   updateError?: string;
+  /** Runs Von for offline mode; absent in tests and one-shot CLI apps. */
+  von?: VonManager;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -508,6 +511,56 @@ export function createAdminApp(state: AppState): Hono {
     const merged = mergeBrain(current[0] ?? DEFAULT_BRAIN, body);
     return current.length === 0 ? [merged] : [merged, ...current.slice(1)];
   };
+
+  const brainModePayload = async (config: Config) => {
+    const online = config.routing.brains.map((brain) => ({
+      channel: brain.channel,
+      keySource: brainKeySource(brain),
+    }));
+    return {
+      mode: config.brainMode,
+      online: { brains: online, ready: online.some((brain) => brain.keySource !== "none") },
+      von: state.von ? await state.von.status() : undefined,
+    };
+  };
+
+  // Starting Von can take minutes (install, ~3 GB download, model load); the dashboard polls.
+  const kickVon = (action: "install" | "start"): void => {
+    const von = state.von;
+    if (!von) return;
+    void (action === "install" ? von.install() : von.start()).catch(() => {
+      // The failure is kept on the manager and shown by GET /brain-mode.
+    });
+  };
+
+  app.get("/brain-mode", async (c) => c.json(await brainModePayload(state.config)));
+
+  app.put("/brain-mode", async (c) => {
+    const body = asRecord(await c.req.json().catch(() => ({})));
+    if (body.mode !== "online" && body.mode !== "offline") {
+      return c.json({ error: 'mode must be "online" or "offline"' }, 400);
+    }
+    const config = loadConfig() ?? state.config;
+    const next = persist({ ...config, brainMode: body.mode });
+    if (body.mode === "offline") kickVon("start");
+    else state.von?.stop();
+    return c.json(await brainModePayload(next));
+  });
+
+  app.post("/von/install", async (c) => {
+    kickVon("install");
+    return c.json(await brainModePayload(state.config), 202);
+  });
+
+  app.post("/von/start", async (c) => {
+    kickVon("start");
+    return c.json(await brainModePayload(state.config), 202);
+  });
+
+  app.post("/von/stop", async (c) => {
+    state.von?.stop();
+    return c.json(await brainModePayload(state.config));
+  });
 
   app.get("/brains", (c) => c.json(brainsPayload(state.config)));
 

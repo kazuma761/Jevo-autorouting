@@ -14,13 +14,15 @@
  * and no output, because a hook that blocks a prompt is worse than one that says nothing.
  */
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { brainCredentialName } from "./brain";
+import { loadConfig } from "./config";
 import { getCredential } from "./credentials";
 import { dataDir } from "./paths";
+import { venvExecutable, vonVenvDir } from "./von";
 
 /**
  * The router's hook script: `JEVO_SKILL_ROUTER_DIR`, else the vendored copy in this repo, else
@@ -98,18 +100,60 @@ export function loadedSkill(sessionId: string | undefined): string | undefined {
 }
 const MACOS_CERT_BUNDLE = "/etc/ssl/cert.pem";
 
+/**
+ * Where the skill router asks, and with which key. Offline mode (or an explicit
+ * `JEVO_SKILL_ROUTER_BASE_URL`) sends it to the local Von with Von's own key; online mode
+ * sends it to TypeSafe with the brain's key. The TypeSafe key never goes to Von and back.
+ */
+export function skillRouterTarget(
+  env: NodeJS.ProcessEnv,
+  config: { brainMode: string; von: { port: number } } | null,
+  credential: (name: string) => string | undefined = getCredential,
+): { baseUrl?: string; key?: string } {
+  const explicit = env.JEVO_SKILL_ROUTER_BASE_URL?.trim();
+  const local =
+    explicit || (config?.brainMode === "offline" ? `http://127.0.0.1:${config.von.port}` : "");
+  if (local) {
+    return { baseUrl: local, key: env.VON_API_KEY?.trim() || credential(brainCredentialName("von")) };
+  }
+  return {
+    key: env.TYPESAFE_API_KEY?.trim() || credential(brainCredentialName("typesafe")),
+  };
+}
+
+/**
+ * The Python that runs the router: Von's own environment when it is installed (3.12+, known
+ * good), else `python3`, or on Windows `python` / `py`, where `python3` is often a Store stub.
+ */
+export function routerPython(platform: NodeJS.Platform = process.platform): string {
+  const venv = venvExecutable(vonVenvDir(), "python", platform);
+  if (existsSync(venv)) return venv;
+  if (platform !== "win32") return "python3";
+  for (const candidate of ["python", "py"]) {
+    const run = spawnSync(candidate, ["--version"], { stdio: "ignore", windowsHide: true });
+    if (run.status === 0) return candidate;
+  }
+  return "python";
+}
+
 export async function skillRouteCommand(): Promise<void> {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
   const script = skillRouterScript();
   if (!script) return;
-  // A local Von gets its own key, never the TypeSafe one.
-  const key = process.env.JEVO_SKILL_ROUTER_BASE_URL?.trim()
-    ? process.env.VON_API_KEY?.trim()
-    : process.env.TYPESAFE_API_KEY?.trim() || getCredential(brainCredentialName("typesafe"));
-  if (!key) return;
+  let config: ReturnType<typeof loadConfig> = null;
+  try {
+    config = loadConfig();
+  } catch {
+    // A broken config must not block the prompt; route online with what the env gives.
+  }
+  const target = skillRouterTarget(process.env, config);
+  if (!target.key) return;
+  const env = target.baseUrl
+    ? { ...process.env, JEVO_SKILL_ROUTER_BASE_URL: target.baseUrl }
+    : process.env;
 
-  const out = await runRouter(script, Buffer.concat(chunks), skillRouterEnv(process.env, key));
+  const out = await runRouter(script, Buffer.concat(chunks), skillRouterEnv(env, target.key));
   if (out) process.stdout.write(out);
 }
 
@@ -119,9 +163,14 @@ export function runRouter(
   input: Buffer,
   env: NodeJS.ProcessEnv,
   timeoutMs = HOOK_TIMEOUT_MS,
+  python = routerPython(),
 ): Promise<Buffer | undefined> {
   return new Promise((resolve) => {
-    const child = spawn("python3", [script], { env, stdio: ["pipe", "pipe", "ignore"] });
+    const child = spawn(python, [script], {
+      env,
+      stdio: ["pipe", "pipe", "ignore"],
+      windowsHide: true,
+    });
     const out: Buffer[] = [];
     const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
     child.stdout.on("data", (chunk: Buffer) => out.push(chunk));
