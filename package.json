@@ -8,15 +8,10 @@
     "url": "https://github.com/kazuma761/Jevo-autorouting/issues"
   },
   "license": "AGPL-3.0-only",
-  "author": {
-    "name": "xinyao",
-    "email": "hi@xinyao.me"
-  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kazuma761/Jevo-autorouting.git"
   },
-  "funding": "https://github.com/sponsors/xinyao27",
   "bin": {
     "jevo": "dist/cli.mjs"
   },
