@@ -33,13 +33,13 @@ Claude Code / Cursor / Codex
 **Start in two commands** (Node 22+):
 
 ```bash
-npm install --global jevonian
-jevonian
+npm install --global jevo
+jevo
 ```
 
-Open `http://127.0.0.1:8787`, add a provider and a routing brain, then connect your agent with a Jevo API key and `jevonian/auto`. The [quickstart](#quickstart) walks through each step.
+Open `http://127.0.0.1:8787`, add a provider and a routing brain, then connect your agent with a Jevo API key and `jevo/auto`. The [quickstart](#quickstart) walks through each step.
 
-**Explore:** [Why Jevo](#why-jevonian) · [How it works](#how-it-works) · [Quickstart](#quickstart) · [Connect your agent](#connect-your-agent) · [Clients and providers](#clients-and-providers) · [Control and visibility](#control-and-visibility) · [Privacy and limitations](#privacy-and-limitations) · [Documentation](#documentation) · [Development](#development)
+**Explore:** [Why Jevo](#why-jevo) · [How it works](#how-it-works) · [Quickstart](#quickstart) · [Connect your agent](#connect-your-agent) · [Clients and providers](#clients-and-providers) · [Control and visibility](#control-and-visibility) · [Privacy and limitations](#privacy-and-limitations) · [Documentation](#documentation) · [Development](#development)
 
 Status: **v0.** Transparent pass-through, phase-based automatic routing, a local cost ledger, and subscription providers (API keys or OAuth sign-ins) with live quota meters.
 
@@ -47,7 +47,7 @@ Status: **v0.** Transparent pass-through, phase-based automatic routing, a local
 
 ### One endpoint, several jobs
 
-Planning, implementation, background calls, and small talk need different levels of capability. `jevonian/auto` picks a route for each turn; explicit routes and pinned models remain available when you want control.
+Planning, implementation, background calls, and small talk need different levels of capability. `jevo/auto` picks a route for each turn; explicit routes and pinned models remain available when you want control.
 
 ### Your providers, one place
 
@@ -88,20 +88,20 @@ your coding agent  →  Jevo (127.0.0.1)  →  configured providers  →  respon
 Each turn takes one of three paths:
 
 1. **Code narrows the candidates.** Configuration, wire protocol, quota health, context window, and thinking-level floor are arithmetic, applied before any model judgement.
-2. **Jev picks the route** for `jevonian/auto` — model and thinking depth in a single call.
+2. **Jev picks the route** for `jevo/auto` — model and thinking depth in a single call.
 3. **The proxy forwards the request** and records usage, reason, and result in the ledger.
 
 The request path is decided by precedence, not by guesswork:
 
 | You send                                         | What happens                                     |
 | ------------------------------------------------ | ------------------------------------------------ |
-| `jevonian/auto`                                  | one Jev call picks the route from the candidates |
-| `jevonian/plan` / `execute` / `utility` / `chat` | that route is used; Jev is not consulted         |
-| `x-jevonian-phase: plan`                         | explicit override, same as the alias above       |
+| `jevo/auto`                                  | one Jev call picks the route from the candidates |
+| `jevo/plan` / `execute` / `utility` / `chat` | that route is used; Jev is not consulted         |
+| `x-jevo-phase: plan`                         | explicit override, same as the alias above       |
 | a real model ID                                  | pinned to that model, never routed               |
 | `routing.mode: "off"`                            | pure pass-through; virtual models are rejected   |
 
-Automatic routing needs a brain. With none configured, `jevonian/auto` returns an error rather than guessing. If every configured brain remains unreachable after retries, the turn falls back to heuristic phase classification.
+Automatic routing needs a brain. With none configured, `jevo/auto` returns an error rather than guessing. If every configured brain remains unreachable after retries, the turn falls back to heuristic phase classification.
 
 ### The brain: TypeSafe Jev
 
@@ -116,50 +116,50 @@ Jevo doesn't use a slow LLM prompt or fragile JSON extraction to make routing de
 Requires **Node 22+**.
 
 ```bash
-npm install --global jevonian
-jevonian
+npm install --global jevo
+jevo
 ```
 
-Or with pnpm: `pnpm add --global jevonian`.
+Or with pnpm: `pnpm add --global jevo`.
 
-On **macOS**, `jevonian` installs a LaunchAgent and keeps the proxy running in the background (survives terminal exit and reboots). On other platforms it serves in the foreground. Dashboard: `http://127.0.0.1:8787`.
+On **macOS**, `jevo` installs a LaunchAgent and keeps the proxy running in the background (survives terminal exit and reboots). On other platforms it serves in the foreground. Dashboard: `http://127.0.0.1:8787`.
 
 | Command                     | What it does                            |
 | --------------------------- | --------------------------------------- |
-| `jevonian`                  | Start / ensure the proxy is running     |
-| `jevonian status`           | Show pid and recent log (macOS)         |
-| `jevonian stop`             | Stop the background service (macOS)     |
-| `jevonian stop --uninstall` | Stop and remove the LaunchAgent (macOS) |
-| `jevonian --foreground`     | Run attached in this terminal instead   |
+| `jevo`                  | Start / ensure the proxy is running     |
+| `jevo status`           | Show pid and recent log (macOS)         |
+| `jevo stop`             | Stop the background service (macOS)     |
+| `jevo stop --uninstall` | Stop and remove the LaunchAgent (macOS) |
+| `jevo --foreground`     | Run attached in this terminal instead   |
 
 Then:
 
-1. **Add a provider** on the **Providers** page and paste its API key. Keys are stored in `~/.config/jevonian/credentials.json` with `0600` permissions.
+1. **Add a provider** on the **Providers** page and paste its API key. Keys are stored in `~/.config/jevo/credentials.json` with `0600` permissions.
 2. **Add a brain** on the same page. Automatic routing needs one; pick the channel you already pay for.
 3. **Generate a Jevo API key** on the **Keys** page (`sk-jev-…`, shown once, stored hashed). Optionally set a **credit limit** so estimated pay-as-you-go spend cannot exceed a total USD ceiling; see [keys.md](docs/keys.md).
-4. **Point an agent at** `http://127.0.0.1:8787/v1` using that key, with the model `jevonian/auto`.
+4. **Point an agent at** `http://127.0.0.1:8787/v1` using that key, with the model `jevo/auto`.
 
 Confirm the first turn in **Logs**: it should show the phase, the model and provider that actually served it, and the routing reason. A running server is not proof the agent is connected. Use the **Activity** section on **Overview** for spend / token / request charts per key.
 
-`--no-open` (or `JEVONIAN_NO_OPEN=1`) skips launching the browser. For a CLI-first path, `jevonian init` and `jevonian add` do the same setup without the dashboard:
+`--no-open` (or `JEVO_NO_OPEN=1`) skips launching the browser. For a CLI-first path, `jevo init` and `jevo add` do the same setup without the dashboard:
 
 ```bash
-jevonian add openrouter --key sk-or-...
-jevonian report
+jevo add openrouter --key sk-or-...
+jevo report
 ```
 
 While no Jevo key exists, the proxy stays open for first-run convenience. Once one exists, all `/v1/*` traffic must carry it as `authorization: Bearer …` or `x-api-key`.
 
 ## Connect your agent
 
-Every client below ends up talking to the same endpoint with a Jevo key (`sk-jev-…`) and the model `jevonian/auto`. The only difference is how each one is pointed at it.
+Every client below ends up talking to the same endpoint with a Jevo key (`sk-jev-…`) and the model `jevo/auto`. The only difference is how each one is pointed at it.
 
 ### Cursor
 
 Cursor runs in the cloud and only accepts a **public HTTPS** URL for a custom OpenAI endpoint, so `http://127.0.0.1:8787/v1` will not work — you need a tunnel. Jevo's tunnel is an explicit opt-in that publishes nothing but `/v1`:
 
 1. Generate a key on the **Keys** page first. A tunnel cannot start while no Jevo key exists.
-2. On the **Overview** page, open **Public tunnel**, pick a provider, and press **Start tunnel** (or run `jevonian serve --tunnel` to force it on for one run).
+2. On the **Overview** page, open **Public tunnel**, pick a provider, and press **Start tunnel** (or run `jevo serve --tunnel` to force it on for one run).
    - `cloudflare` — quick tunnel, no account needed; gives a random `*.trycloudflare.com` URL.
    - `ngrok` — run `ngrok config add-authtoken` once, then paste a reserved domain to keep a stable address (recommended for Cursor).
 3. Copy the public URL and append `/v1` — that is the Base URL Cursor needs. The tunnel's URL survives server restarts (including `pnpm dev` HMR) until you press **Stop tunnel**, so you do not have to re-paste it every session.
@@ -172,7 +172,7 @@ Cursor runs in the cloud and only accepts a **public HTTPS** URL for a custom Op
 | **Override OpenAI Base URL** | on                                    |
 | **Base URL**                 | `https://<your-tunnel-host>/v1`       |
 
-5. Add the model `jevonian/auto` to your model list and enable it (leave the other models toggled off if you want Jevo to serve everything).
+5. Add the model `jevo/auto` to your model list and enable it (leave the other models toggled off if you want Jevo to serve everything).
 
 ![Cursor model settings pointed at a tunneled Jevo endpoint](docs/assets/cursor-models.png)
 
@@ -183,8 +183,8 @@ That is the whole setup: Cursor sends OpenAI Chat Completions to the tunnel, Jev
 Both surfaces are covered by one **Connect Claude** action on the **Clients** page: it rewrites Claude Desktop's third-party gateway profile and Claude Code's `~/.claude/settings.json`, and **Restore** puts them back. For a one-shot session that changes nothing on disk:
 
 ```bash
-jevonian launch claude
-jevonian launch claude --model jevonian/auto -- -p "summarize this repo"
+jevo launch claude
+jevo launch claude --model jevo/auto -- -p "summarize this repo"
 ```
 
 ### ChatGPT / Codex
@@ -198,7 +198,7 @@ Any client speaking OpenAI Chat Completions, Anthropic Messages, or OpenAI Respo
 ```bash
 export OPENAI_BASE_URL=http://127.0.0.1:8787/v1
 export OPENAI_API_KEY=sk-jev-…
-# then select the model jevonian/auto
+# then select the model jevo/auto
 ```
 
 See [tunnel.md](docs/tunnel.md) for the tunnel's providers and security notes, and [cli.md](docs/cli.md) for the launch commands.
@@ -227,7 +227,7 @@ The same model is often spelled differently per provider. Jevo normalizes those 
 
 ## Control and visibility
 
-**Routing controls.** Routes are named categories — `plan`, `execute`, `utility`, `chat` — each holding an ordered model list. Configure them on the **Routing** page or in `routing.routings`. Request a route explicitly with `jevonian/<id>`, or force a thinking floor with `x-jevonian-effort: high`.
+**Routing controls.** Routes are named categories — `plan`, `execute`, `utility`, `chat` — each holding an ordered model list. Configure them on the **Routing** page or in `routing.routings`. Request a route explicitly with `jevo/<id>`, or force a thinking floor with `x-jevo-effort: high`.
 
 **Quota and cache awareness.** A provider that has spent its window is removed from the candidate list before any model judgement. Cache evidence — recent measured hit ratio, estimated cached/uncached input, input-cost difference versus staying on the previous model — is included in the state sent to Jev. Unknown quota is treated as neutral, never as a blocker.
 
@@ -235,12 +235,12 @@ The same model is often spelled differently per provider. Jevo normalizes those 
 
 | Header                | Meaning                                            |
 | --------------------- | -------------------------------------------------- |
-| `x-jevonian-model`    | the model that actually served the turn            |
-| `x-jevonian-provider` | the provider that served it                        |
-| `x-jevonian-phase`    | the route used                                     |
-| `x-jevonian-reason`   | why it was chosen, including any skips or clamping |
-| `x-jevonian-effort`   | the thinking level actually sent                   |
-| `x-jevonian-skipped`  | every model withheld, and the reason               |
+| `x-jevo-model`    | the model that actually served the turn            |
+| `x-jevo-provider` | the provider that served it                        |
+| `x-jevo-phase`    | the route used                                     |
+| `x-jevo-reason`   | why it was chosen, including any skips or clamping |
+| `x-jevo-effort`   | the thinking level actually sent                   |
+| `x-jevo-skipped`  | every model withheld, and the reason               |
 
 The same data lands in the ledger and the dashboard: spend, cache reads, latency, brain-decided turns, and estimated savings against the baseline model. Thinking level is read back from the outgoing body, so a level your client set for itself is reported rather than silently overridden.
 
@@ -257,8 +257,8 @@ Each of these carries a boundary worth knowing up front:
 Local-first means the **server** is local. It does not mean inference happens on your machine: prompts, tool results, and file contents go to whichever provider serves the turn.
 
 - **The brain sees context too.** The compact state includes the last user message, recent messages, recent tool calls and results, and the candidate list. `fullPrompt: true` sends a verbatim transcript, capped at 400k characters. Pick that deliberately.
-- **Request bodies are stored locally** for the log detail view (`~/.local/share/jevonian/bodies/`, `0600`, newest 1000 kept). Set `JEVONIAN_CAPTURE_BODIES=0` to stop storing them.
-- **Credentials** live in `~/.config/jevonian/credentials.json` (`0600`) or an environment variable you name.
+- **Request bodies are stored locally** for the log detail view (`~/.local/share/jevo/bodies/`, `0600`, newest 1000 kept). Set `JEVO_CAPTURE_BODIES=0` to stop storing them.
+- **Credentials** live in `~/.config/jevo/credentials.json` (`0600`) or an environment variable you name.
 - **The tunnel** exposes only `/v1` and `/healthz` through a separate loopback listener; the dashboard and admin API are never published, and a tunnel cannot start while no Jevo key exists.
 - **Subscriptions** are used through third-party clients, outside the vendors' official ones.
 

@@ -14,10 +14,10 @@ import {
 it("formats an update-notifier style notice", () => {
   const notice = formatUpdateNotice(
     { current: "0.0.1", latest: "0.1.0" },
-    { colors: false, updateCommand: "jevonian update" },
+    { colors: false, updateCommand: "jevo update" },
   );
   expect(notice).toContain("Update available 0.0.1 → 0.1.0");
-  expect(notice).toContain("Run jevonian update to update");
+  expect(notice).toContain("Run jevo update to update");
   expect(notice).toContain("╭");
   expect(notice).toContain("╰");
 });
@@ -29,7 +29,7 @@ it("caches a successful registry check across instances for 24 hours", async () 
       current: "0.0.1",
       cachePath: join(dir, "updates.json"),
       install: async () => {},
-      installation: { channel: "npm" as const, command: "npm install --global jevonian@latest" },
+      installation: { channel: "npm" as const, command: "npm install --global jevo@latest" },
       fetchLatest: async () => "0.0.2",
     };
     expect((await new UpdateManager(options).check()).latest).toBe("0.0.2");
@@ -57,7 +57,7 @@ it("reports an available update and installs it through the detected package man
       installation: {
         channel: "pnpm",
         bin: "/opt/pnpm",
-        command: "pnpm add --global jevonian@latest",
+        command: "pnpm add --global jevo@latest",
       },
       fetchLatest: async () => "0.0.2",
       install: async (command) => {
@@ -71,7 +71,7 @@ it("reports an available update and installs it through the detected package man
     expect(after.latest).toBe("0.0.2");
     expect(after.current).toBe("0.0.2");
     expect(after.updateAvailable).toBe(false);
-    expect(installed).toBe("/opt/pnpm add --global jevonian@0.0.2");
+    expect(installed).toBe("/opt/pnpm add --global jevo@0.0.2");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -98,7 +98,7 @@ it("pins npm installs to the fetched version using the Node-adjacent npm binary"
     });
     await manager.install();
     expect(installed).toBe(
-      "/Users/me/.vite-plus/js_runtime/node/24.21.0/bin/npm install --global jevonian@0.0.2",
+      "/Users/me/.vite-plus/js_runtime/node/24.21.0/bin/npm install --global jevo@0.0.2",
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -131,11 +131,11 @@ it("resolves the package manager next to process.execPath", () => {
     writeFileSync(npm, "#!/bin/sh\n", { mode: 0o755 });
     expect(resolvePackageManagerBin("npm", join(bin, "node"))).toBe(npm);
     expect(
-      detectInstallation(join(dir, "lib/node_modules/jevonian/dist/cli.mjs"), join(bin, "node")),
+      detectInstallation(join(dir, "lib/node_modules/jevo/dist/cli.mjs"), join(bin, "node")),
     ).toMatchObject({
       channel: "npm",
       bin: npm,
-      command: `${npm} install --global jevonian@latest`,
+      command: `${npm} install --global jevo@latest`,
     });
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -143,12 +143,12 @@ it("resolves the package manager next to process.execPath", () => {
 });
 
 it("never treats source checkouts as self-updating npm installations", () => {
-  expect(detectInstallation("/Users/me/work/jevonian/src/cli.ts").channel).toBe("source");
-  expect(detectInstallation("/usr/local/lib/node_modules/jevonian/dist/cli.mjs").channel).toBe(
+  expect(detectInstallation("/Users/me/work/jevo/src/cli.ts").channel).toBe("source");
+  expect(detectInstallation("/usr/local/lib/node_modules/jevo/dist/cli.mjs").channel).toBe(
     "npm",
   );
   expect(
-    detectInstallation("/Users/me/Library/pnpm/global/5/node_modules/jevonian/dist/cli.mjs")
+    detectInstallation("/Users/me/Library/pnpm/global/5/node_modules/jevo/dist/cli.mjs")
       .channel,
   ).toBe("pnpm");
 });
@@ -183,7 +183,7 @@ it("re-checks the registry after the 24h cache window", async () => {
     const manager = new UpdateManager({
       current: "0.0.1",
       cachePath: join(dir, "updates.json"),
-      installation: { channel: "npm", command: "npm install --global jevonian@latest" },
+      installation: { channel: "npm", command: "npm install --global jevo@latest" },
       now: () => now,
       fetchLatest: async () => {
         calls += 1;
@@ -206,7 +206,7 @@ it("reports restartRequired when disk is ahead of the running process", async ()
     const manager = new UpdateManager({
       current: "0.1.5",
       cachePath: join(dir, "updates.json"),
-      installation: { channel: "npm", command: "npm install --global jevonian@latest" },
+      installation: { channel: "npm", command: "npm install --global jevo@latest" },
       fetchLatest: async () => "0.1.6",
       install: async () => {
         throw new Error("should not install when disk already has latest");

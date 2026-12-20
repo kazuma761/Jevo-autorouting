@@ -77,7 +77,7 @@ export class RestartRequiredError extends Error {
  * client a credential the server rejects, and the app reports the gateway as
  * refused rather than misconfigured.
  */
-export const MANAGED_MARKER = "jevonian-local";
+export const MANAGED_MARKER = "jevo-local";
 
 // ---------------------------------------------------------------------------
 // Backup helpers
@@ -88,7 +88,7 @@ function backupFile(path: string): void {
   if (!existsSync(path)) return;
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   try {
-    renameSync(path, `${path}.jevonian-backup-${stamp}`);
+    renameSync(path, `${path}.jevo-backup-${stamp}`);
   } catch {
     // Backup is best-effort; never block the apply on it.
   }
@@ -229,12 +229,12 @@ export function codexConfigPath(): string {
 }
 
 function codexCatalogPath(): string {
-  return join(dirname(codexConfigPath()), "jevonian-models.json");
+  return join(dirname(codexConfigPath()), "jevo-models.json");
 }
 
 /** Ollama-style allow-list: only these slugs are served by Jevo. */
 function codexRoutingCatalogPath(): string {
-  return join(dirname(codexConfigPath()), "jevonian-codex-routing.json");
+  return join(dirname(codexConfigPath()), "jevo-codex-routing.json");
 }
 
 /**
@@ -287,7 +287,7 @@ function writeCodexCatalog(models: string[]): string {
     seen.add(key);
     entries.push({
       slug: model,
-      display_name: model === "jevonian/auto" ? "Jevo Auto" : model,
+      display_name: model === "jevo/auto" ? "Jevo Auto" : model,
       description: "Jevo routed model",
       default_reasoning_level: "medium",
       supported_reasoning_levels: reasoningLevels,

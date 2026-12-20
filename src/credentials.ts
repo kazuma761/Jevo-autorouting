@@ -8,9 +8,9 @@ export interface Credentials {
 }
 
 export function credentialsPath(): string {
-  if (process.env.JEVONIAN_CREDENTIALS) return process.env.JEVONIAN_CREDENTIALS;
+  if (process.env.JEVO_CREDENTIALS) return process.env.JEVO_CREDENTIALS;
   const base = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config");
-  return join(base, "jevonian", "credentials.json");
+  return join(base, "jevo", "credentials.json");
 }
 
 export function loadCredentials(): Credentials {

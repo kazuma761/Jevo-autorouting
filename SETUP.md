@@ -28,7 +28,7 @@ Both listen on `127.0.0.1`. Nothing is exposed to the network by default.
 ## Rules for an agent following this guide
 
 - **Never invent, guess, or commit keys.** Every key below comes from the human. Ask for it.
-  Keys are stored under `~/.config/jevonian/` (mode `0600`), never in this repository.
+  Keys are stored under `~/.config/jevo/` (mode `0600`), never in this repository.
 - Ask before installing system packages (Node.js, pnpm, Python) on the human's machine.
 - Each step has a check. Do not move on until the check passes.
 
@@ -109,27 +109,27 @@ Do this in the dashboard, because it stores the key in Jevo's credential file:
 4. Save.
 
 Linux, headless alternative: add `{"channel": "typesafe", "apiKeyEnv": "TYPESAFE_API_KEY"}`
-to `routing.brains` in `~/.config/jevonian/config.json`, and export `TYPESAFE_API_KEY` in the
+to `routing.brains` in `~/.config/jevo/config.json`, and export `TYPESAFE_API_KEY` in the
 shell that runs `jevo serve --foreground`.
 
 **Check:** `jevo doctor` lists the brain, and this request is answered by a small model:
 
 ```bash
 curl -s -D - -o /dev/null http://127.0.0.1:8787/v1/messages \
-  -H 'x-api-key: jevonian-local' -H 'anthropic-version: 2023-06-01' \
+  -H 'x-api-key: jevo-local' -H 'anthropic-version: 2023-06-01' \
   -H 'content-type: application/json' \
-  -d '{"model":"jevonian/auto","max_tokens":20,"messages":[{"role":"user","content":"hi"}]}' \
-  | grep -i '^x-jevonian-\(brain\|model\)'
+  -d '{"model":"jevo/auto","max_tokens":20,"messages":[{"role":"user","content":"hi"}]}' \
+  | grep -i '^x-jevo-\(brain\|model\)'
 ```
 
-Expect `x-jevonian-brain: jev` and a Haiku model. (`jevonian-local` is Jevo's built-in key for
-requests from this machine.) `x-jevonian-brain: heuristic` means the brain key is not working.
+Expect `x-jevo-brain: jev` and a Haiku model. (`jevo-local` is Jevo's built-in key for
+requests from this machine.) `x-jevo-brain: heuristic` means the brain key is not working.
 
 ## 6. Routing scenarios
 
 `jevo add` derives default tiers from prices. The setup this repo was tested with is below;
 set it on the dashboard's **Routing** page, or under `routing.routings` in
-`~/.config/jevonian/config.json` (then restart the router). Use model ids your providers
+`~/.config/jevo/config.json` (then restart the router). Use model ids your providers
 actually list (`jevo models`).
 
 | Scenario  | First model      | Fallback     | Jev picks it for                                   |
@@ -146,7 +146,7 @@ Jev reads each scenario's description, so keep them meaningful.
 Add to `~/.zshrc` (or `~/.bashrc`), with the real path to this repo:
 
 ```bash
-alias jevo-claude='CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1 node /path/to/Jevo-autorouting/dist/cli.mjs launch claude --model jevonian/auto'
+alias jevo-claude='CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1 node /path/to/Jevo-autorouting/dist/cli.mjs launch claude --model jevo/auto'
 ```
 
 Then open a new terminal (or `source ~/.zshrc`).
@@ -186,7 +186,7 @@ How it works, per prompt:
 | `JEV_ROUTER_INJECT_BUDGET_S` | time limit per prompt, default `5` (seconds)         |
 | `JEVO_SKILL_ROUTER_DIR`      | use another jev-skill-router checkout                |
 
-Files in `~/.local/share/jevonian/`:
+Files in `~/.local/share/jevo/`:
 
 | File                    | What                                                                                                                                 |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -210,7 +210,7 @@ is installed. No output at all means no key, no `python3`, or no skill fit well 
 To watch picks live while you use `jevo-claude`, in a second terminal:
 
 ```bash
-tail -n0 -f ~/.local/share/jevonian/skill-decisions.jsonl | jq -r '"\(.suggestion // "no skill") · \(.action // "-") · \(.elapsed_ms) ms"'
+tail -n0 -f ~/.local/share/jevo/skill-decisions.jsonl | jq -r '"\(.suggestion // "no skill") · \(.action // "-") · \(.elapsed_ms) ms"'
 ```
 
 ## 9. Final check
@@ -235,8 +235,8 @@ These all happened during testing.
 | `Provider "openai" speaks responses, not anthropic`               | A Claude Code request was sent to an OpenAI-only provider.                                                       | Fixed in routing: incompatible providers are never offered.                                                      |
 | Skill hint never appears; log shows `URLError`                    | python.org Python on macOS ships without root certificates.                                                      | Jevo now passes `SSL_CERT_FILE=/etc/ssl/cert.pem`. Running the Python "Install Certificates" command also works. |
 | Skill hint missing; log shows `over budget`                       | Jev took longer than the time limit.                                                                             | Raise `JEV_ROUTER_INJECT_BUDGET_S` (up to 10).                                                                   |
-| `x-jevonian-brain: heuristic`, everything on one model            | The brain key is missing or rejected.                                                                            | Step 5: re-enter the TypeSafe key and press **Test & measure**.                                                  |
+| `x-jevo-brain: heuristic`, everything on one model            | The brain key is missing or rejected.                                                                            | Step 5: re-enter the TypeSafe key and press **Test & measure**.                                                  |
 | `jevo-claude` stops at "Do you trust this folder?"                | First Claude Code session in that folder.                                                                        | Choose "Yes, I trust this folder".                                                                               |
 
-Logs: `~/.local/share/jevonian/serve.log` (server), `~/.local/share/jevonian/ledger.jsonl`
-(every routed request), `~/.local/share/jevonian/skill-decisions.jsonl` (skill routing).
+Logs: `~/.local/share/jevo/serve.log` (server), `~/.local/share/jevo/ledger.jsonl`
+(every routed request), `~/.local/share/jevo/skill-decisions.jsonl` (skill routing).

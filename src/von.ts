@@ -45,7 +45,7 @@ export interface VonStatus {
 }
 
 export function vonDir(): string {
-  return process.env.JEVONIAN_VON_DIR || join(dataDir(), "von");
+  return process.env.JEVO_VON_DIR || join(dataDir(), "von");
 }
 
 export function vonVenvDir(): string {

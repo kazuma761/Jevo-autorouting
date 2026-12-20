@@ -94,14 +94,14 @@ async function writeKeychain(
 }
 
 function claudeCredentialsPath(): string {
-  if (process.env.JEVONIAN_CLAUDE_CREDENTIALS) return process.env.JEVONIAN_CLAUDE_CREDENTIALS;
+  if (process.env.JEVO_CLAUDE_CREDENTIALS) return process.env.JEVO_CLAUDE_CREDENTIALS;
   const base = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
   return join(base, ".credentials.json");
 }
 
 async function readClaudeCredential(): Promise<StoredCredential | undefined> {
   const path = claudeCredentialsPath();
-  const explicit = Boolean(process.env.JEVONIAN_CLAUDE_CREDENTIALS);
+  const explicit = Boolean(process.env.JEVO_CLAUDE_CREDENTIALS);
   if (existsSync(path)) {
     try {
       const data = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
@@ -134,7 +134,7 @@ async function readClaudeCredential(): Promise<StoredCredential | undefined> {
 }
 
 function codexAuthPath(): string {
-  if (process.env.JEVONIAN_CODEX_AUTH) return process.env.JEVONIAN_CODEX_AUTH;
+  if (process.env.JEVO_CODEX_AUTH) return process.env.JEVO_CODEX_AUTH;
   const base = process.env.CODEX_HOME ?? join(homedir(), ".codex");
   return join(base, "auth.json");
 }
@@ -174,7 +174,7 @@ function parseKeyringPayload(value: string): Record<string, unknown> | undefined
 }
 
 async function readAntigravityCredential(): Promise<StoredCredential | undefined> {
-  const override = process.env.JEVONIAN_ANTIGRAVITY_TOKEN;
+  const override = process.env.JEVO_ANTIGRAVITY_TOKEN;
   if (override && override.trim().length > 0) {
     const path = override.trim();
     if (!existsSync(path)) return undefined;
@@ -244,7 +244,7 @@ async function resolveAntigravity(): Promise<OAuthToken | OAuthFailure> {
   if (!credential) {
     return {
       error:
-        "Antigravity credentials not found. Sign in with the Antigravity IDE or `agy` CLI, or set JEVONIAN_ANTIGRAVITY_TOKEN.",
+        "Antigravity credentials not found. Sign in with the Antigravity IDE or `agy` CLI, or set JEVO_ANTIGRAVITY_TOKEN.",
     };
   }
   const tokens = antigravityTokens(credential.data);
@@ -264,7 +264,7 @@ async function resolveAntigravity(): Promise<OAuthToken | OAuthFailure> {
 }
 
 export function resolveAntigravityProject(): string {
-  const override = process.env.JEVONIAN_ANTIGRAVITY_PROJECT;
+  const override = process.env.JEVO_ANTIGRAVITY_PROJECT;
   if (override && override.trim().length > 0) return override.trim();
   try {
     const path = join(homedir(), ".gemini", "antigravity-cli", "cache", "default_project_id.txt");
@@ -280,11 +280,11 @@ export function resolveAntigravityProject(): string {
 
 /**
  * Where Devin CLI (`devin auth login`) keeps its session token.
- * `JEVONIAN_DEVIN_CREDENTIALS` wins; otherwise `%APPDATA%\devin` on Windows and
+ * `JEVO_DEVIN_CREDENTIALS` wins; otherwise `%APPDATA%\devin` on Windows and
  * `$XDG_DATA_HOME/devin` (default `~/.local/share/devin`) elsewhere.
  */
 export function devinCredentialsPath(): string {
-  const override = process.env.JEVONIAN_DEVIN_CREDENTIALS;
+  const override = process.env.JEVO_DEVIN_CREDENTIALS;
   if (override && override.trim().length > 0) return override.trim();
   if (process.platform === "win32") {
     const appData = process.env.APPDATA ?? join(homedir(), "AppData", "Roaming");
@@ -345,7 +345,7 @@ function resolveDevin(): Promise<OAuthToken | OAuthFailure> {
   if (!data) {
     return Promise.resolve({
       error:
-        "Devin credentials not found. Sign in with `devin auth login`, or set JEVONIAN_DEVIN_CREDENTIALS.",
+        "Devin credentials not found. Sign in with `devin auth login`, or set JEVO_DEVIN_CREDENTIALS.",
     });
   }
   const token = data.windsurf_api_key?.trim() ?? "";
@@ -401,7 +401,7 @@ async function resolveClaude(): Promise<OAuthToken | OAuthFailure> {
   if (!credential) {
     return {
       error:
-        "Claude Code credentials not found. Sign in with `claude` first, or point JEVONIAN_CLAUDE_CREDENTIALS at a credentials file.",
+        "Claude Code credentials not found. Sign in with `claude` first, or point JEVO_CLAUDE_CREDENTIALS at a credentials file.",
     };
   }
   const oauth = (credential.data.claudeAiOauth ?? {}) as Record<string, unknown>;
@@ -478,7 +478,7 @@ async function resolveCodex(): Promise<OAuthToken | OAuthFailure> {
   const credential = readCodexCredential();
   if (!credential) {
     return {
-      error: "Codex credentials not found. Sign in with `codex` first, or set JEVONIAN_CODEX_AUTH.",
+      error: "Codex credentials not found. Sign in with `codex` first, or set JEVO_CODEX_AUTH.",
     };
   }
   const tokens = (credential.data.tokens ?? {}) as Record<string, unknown>;
@@ -540,12 +540,12 @@ export function hasOAuthCredential(source: OAuthSource): boolean {
   if (source === "codex") return readCodexCredential() !== undefined;
   if (source === "devin") return Boolean(readDevinCredential()?.windsurf_api_key?.trim());
   if (source === "antigravity") {
-    const override = process.env.JEVONIAN_ANTIGRAVITY_TOKEN;
+    const override = process.env.JEVO_ANTIGRAVITY_TOKEN;
     if (override && existsSync(override.trim())) return true;
     return process.platform === "darwin";
   }
-  if (process.env.JEVONIAN_CLAUDE_CREDENTIALS) {
-    return existsSync(process.env.JEVONIAN_CLAUDE_CREDENTIALS);
+  if (process.env.JEVO_CLAUDE_CREDENTIALS) {
+    return existsSync(process.env.JEVO_CLAUDE_CREDENTIALS);
   }
   if (existsSync(claudeCredentialsPath())) return true;
   return process.platform === "darwin";

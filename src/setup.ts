@@ -54,7 +54,7 @@ export function buildShims(entry: ServeEntry, platform: NodeJS.Platform = proces
         name: "jevo-claude.cmd",
         content:
           `${head}set CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1\r\n` +
-          `"${entry.node}" "${entry.entry}" launch claude --model jevonian/auto %*\r\n`,
+          `"${entry.node}" "${entry.entry}" launch claude --model jevo/auto %*\r\n`,
       },
     ];
   }
@@ -66,7 +66,7 @@ export function buildShims(entry: ServeEntry, platform: NodeJS.Platform = proces
       name: "jevo-claude",
       content:
         `${head}CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1 exec ` +
-        `${quote(entry.node)} ${quote(entry.entry)} launch claude --model jevonian/auto "$@"\n`,
+        `${quote(entry.node)} ${quote(entry.entry)} launch claude --model jevo/auto "$@"\n`,
     },
   ];
 }

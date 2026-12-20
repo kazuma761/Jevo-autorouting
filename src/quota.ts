@@ -727,7 +727,7 @@ async function moonshotBalance(provider: Provider): Promise<LiveQuota> {
 }
 
 function commandCodeBaseUrl(): string {
-  return (process.env.JEVONIAN_COMMANDCODE_BASE_URL ?? "https://api.commandcode.ai").replace(
+  return (process.env.JEVO_COMMANDCODE_BASE_URL ?? "https://api.commandcode.ai").replace(
     /\/+$/,
     "",
   );
@@ -1023,7 +1023,7 @@ async function codexUsage(
   if (provider.auth !== "oauth" || provider.oauthSource !== "codex") return { windows: [] };
   const resolved = await resolveOAuthToken({ source: "codex" });
   if ("error" in resolved) return { error: resolved.error };
-  const url = process.env.JEVONIAN_CODEX_USAGE_URL ?? "https://chatgpt.com/backend-api/wham/usage";
+  const url = process.env.JEVO_CODEX_USAGE_URL ?? "https://chatgpt.com/backend-api/wham/usage";
   const response = await fetch(url, {
     headers: {
       authorization: `Bearer ${resolved.token}`,

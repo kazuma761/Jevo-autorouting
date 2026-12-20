@@ -13,12 +13,12 @@ let dir = "";
 const saved: Record<string, string | undefined> = {};
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-gemini-bridge-"));
-  for (const key of ["JEVONIAN_DATA_DIR", "JEVONIAN_LEDGER", "TYPESAFE_API_KEY"]) {
+  dir = mkdtempSync(join(tmpdir(), "jevo-gemini-bridge-"));
+  for (const key of ["JEVO_DATA_DIR", "JEVO_LEDGER", "TYPESAFE_API_KEY"]) {
     saved[key] = process.env[key];
   }
-  process.env.JEVONIAN_DATA_DIR = dir;
-  process.env.JEVONIAN_LEDGER = join(dir, "ledger.jsonl");
+  process.env.JEVO_DATA_DIR = dir;
+  process.env.JEVO_LEDGER = join(dir, "ledger.jsonl");
   process.env.TYPESAFE_API_KEY = "test-key";
   resetQuotaCache();
 });
@@ -97,7 +97,7 @@ describe("Responses → Antigravity Gemini bridge", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: "jevonian/auto",
+        model: "jevo/auto",
         stream: false,
         input: [
           {
@@ -118,7 +118,7 @@ describe("Responses → Antigravity Gemini bridge", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("x-jevonian-provider")).toBe("antigravity");
+    expect(response.headers.get("x-jevo-provider")).toBe("antigravity");
     expect(upstreamUrl).toContain("v1internal:generateContent");
     // Antigravity wrapper — never a bare OpenAI Chat Completions body.
     expect(upstreamBody.model).toBe("gemini-3.8-flash-tiered");
@@ -181,7 +181,7 @@ describe("Responses → Antigravity Gemini bridge", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: "jevonian/auto",
+        model: "jevo/auto",
         stream: true,
         input: [
           {
@@ -194,7 +194,7 @@ describe("Responses → Antigravity Gemini bridge", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("x-jevonian-provider")).toBe("antigravity");
+    expect(response.headers.get("x-jevo-provider")).toBe("antigravity");
     const text = await response.text();
     expect(text).toContain("response.output_text.delta");
     expect(text).toContain('"delta":"pong"');

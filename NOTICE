@@ -5,12 +5,17 @@ This program is a modified version of Jevonian v0.3.0, released under the
 GNU Affero General Public License v3.0 only (see LICENSE).
 
 Modifications by kazuma761, 2026-09-27:
-- User-facing name changed from "Jevonian" to "Jevo" (web UI, messages, docs).
-  The CLI command, npm package, config paths, environment variables, HTTP
-  headers and virtual model names still use "jevonian".
+- Renamed to "Jevo" throughout: web UI, messages, docs, the CLI command, npm
+  package, config and data paths, environment variables, HTTP headers, virtual
+  model names and the macOS service label.
 - Replaced the logo, favicon and touch icon.
 - Repository links, the "Star on GitHub" link and OpenRouter attribution point
   at https://github.com/kazuma761/Jevo-autorouting.
 - Removed the Antigravity (Google) provider preset and the Google OAuth client
   credentials it used; Antigravity tokens can no longer be refreshed.
 - Started a new git history; the original history is available upstream.
+
+Modifications by kazuma761, 2026-12-20:
+- Offline mode: Von (https://github.com/wfzyx/von, Apache-2.0) runs on this
+  machine as the routing and skill-routing decision model.
+- `jevo setup` and background running on Linux and Windows.

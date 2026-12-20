@@ -1,5 +1,5 @@
 {
-  "name": "jevonian",
+  "name": "jevo",
   "version": "0.3.0",
   "private": false,
   "description": "Local-first model router for coding agents: one endpoint, automatic model selection, cache-aware session stickiness.",
@@ -18,8 +18,7 @@
   },
   "funding": "https://github.com/sponsors/xinyao27",
   "bin": {
-    "jevo": "dist/cli.mjs",
-    "jevonian": "dist/cli.mjs"
+    "jevo": "dist/cli.mjs"
   },
   "files": [
     "dist",

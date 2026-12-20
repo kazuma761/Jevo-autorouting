@@ -6,7 +6,7 @@ import { dataDir } from "./paths";
 import type { ModelPrice } from "./pricing";
 import { typeFromNpm } from "./providers";
 
-export const MODELS_DEV_URL = process.env.JEVONIAN_MODELS_DEV_URL ?? "https://models.dev/api.json";
+export const MODELS_DEV_URL = process.env.JEVO_MODELS_DEV_URL ?? "https://models.dev/api.json";
 
 /** How long a pricing snapshot stays fresh before the next background fetch. */
 export const PRICING_CACHE_TTL_MS = 12 * 60 * 60 * 1_000;

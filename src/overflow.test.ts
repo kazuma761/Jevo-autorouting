@@ -15,12 +15,12 @@ let dir = "";
 const saved: Record<string, string | undefined> = {};
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-overflow-"));
-  for (const key of ["JEVONIAN_DATA_DIR", "JEVONIAN_LEDGER", "TYPESAFE_API_KEY"]) {
+  dir = mkdtempSync(join(tmpdir(), "jevo-overflow-"));
+  for (const key of ["JEVO_DATA_DIR", "JEVO_LEDGER", "TYPESAFE_API_KEY"]) {
     saved[key] = process.env[key];
   }
-  process.env.JEVONIAN_DATA_DIR = dir;
-  process.env.JEVONIAN_LEDGER = join(dir, "ledger.jsonl");
+  process.env.JEVO_DATA_DIR = dir;
+  process.env.JEVO_LEDGER = join(dir, "ledger.jsonl");
   process.env.TYPESAFE_API_KEY = "test-key";
   resetQuotaCache();
 });
@@ -236,10 +236,10 @@ describe("context overflow", () => {
     const response = await app.request("/v1/chat/completions", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ model: "jevonian/auto", messages }),
+      body: JSON.stringify({ model: "jevo/auto", messages }),
     });
     expect(response.status).toBe(200);
-    expect(response.headers.get("x-jevonian-reason")).toContain("context-retry");
+    expect(response.headers.get("x-jevo-reason")).toContain("context-retry");
     expect(upstreamHits).toBe(2);
     const records = readFileSync(join(dir, "ledger.jsonl"), "utf8")
       .trim()
@@ -286,7 +286,7 @@ describe("context overflow", () => {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          model: "jevonian/auto",
+          model: "jevo/auto",
           messages: [{ role: "user", content: "hi" }],
         }),
       },
@@ -380,7 +380,7 @@ describe("context overflow", () => {
     const decision = await decideRoute({
       config: mixed,
       body: longBody(),
-      headers: { "x-jevonian-effort": "high" },
+      headers: { "x-jevo-effort": "high" },
       store: new SessionStore(60_000),
       kind: "openai",
       now: 1_000,

@@ -2,7 +2,7 @@
 
 Jevo issues its own access keys (`sk-jev-…`) so agents can call the local proxy.
 Those keys are separate from upstream provider credentials: provider secrets stay in
-`credentials.json`, while Jevo keys live hashed in `~/.local/share/jevonian/keys.json`.
+`credentials.json`, while Jevo keys live hashed in `~/.local/share/jevo/keys.json`.
 
 ## Credit limits
 
@@ -43,6 +43,6 @@ estimate for flat-rate providers and is never mixed into credit-limit math.
 
 ## Related
 
-- [CLI](cli.md) — `jevonian report` for a text spend summary
+- [CLI](cli.md) — `jevo report` for a text spend summary
 - [Providers](providers.md) — upstream billing (`api` vs `subscription`)
 - [Troubleshooting](troubleshooting.md) — auth and ledger questions

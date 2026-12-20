@@ -27,11 +27,11 @@ let previousLedger: string | undefined;
 let previousData: string | undefined;
 
 beforeEach(() => {
-  ledgerDir = mkdtempSync(join(tmpdir(), "jevonian-routing-"));
-  previousLedger = process.env.JEVONIAN_LEDGER;
-  previousData = process.env.JEVONIAN_DATA_DIR;
-  process.env.JEVONIAN_LEDGER = join(ledgerDir, "ledger.jsonl");
-  process.env.JEVONIAN_DATA_DIR = join(ledgerDir, "data");
+  ledgerDir = mkdtempSync(join(tmpdir(), "jevo-routing-"));
+  previousLedger = process.env.JEVO_LEDGER;
+  previousData = process.env.JEVO_DATA_DIR;
+  process.env.JEVO_LEDGER = join(ledgerDir, "ledger.jsonl");
+  process.env.JEVO_DATA_DIR = join(ledgerDir, "data");
   process.env.TYPESAFE_API_KEY = "test-key";
   // The brain picks a routing from the ones the router offered. The stub mirrors the old
   // cheapest-that-fits rule via routing ids: plan for fresh asks, execute once tools flow.
@@ -60,10 +60,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  if (previousLedger === undefined) delete process.env.JEVONIAN_LEDGER;
-  else process.env.JEVONIAN_LEDGER = previousLedger;
-  if (previousData === undefined) delete process.env.JEVONIAN_DATA_DIR;
-  else process.env.JEVONIAN_DATA_DIR = previousData;
+  if (previousLedger === undefined) delete process.env.JEVO_LEDGER;
+  else process.env.JEVO_LEDGER = previousLedger;
+  if (previousData === undefined) delete process.env.JEVO_DATA_DIR;
+  else process.env.JEVO_DATA_DIR = previousData;
   delete process.env.TYPESAFE_API_KEY;
   vi.unstubAllGlobals();
   rmSync(ledgerDir, { recursive: true, force: true });
@@ -460,7 +460,7 @@ describe("decideRoute", () => {
     });
     const result = await decideRoute({
       config,
-      body: { model: "jevonian/auto", messages: [{ role: "user", content: "hi" }] },
+      body: { model: "jevo/auto", messages: [{ role: "user", content: "hi" }] },
       headers: {},
       store: new SessionStore(60_000),
       kind: "openai",
@@ -486,14 +486,14 @@ describe("decideRoute", () => {
   });
 
   it("routes namespaced virtual models", async () => {
-    const decision = await route(baseInput(planBody("jevonian/auto")));
+    const decision = await route(baseInput(planBody("jevo/auto")));
     expect(decision.virtual).toBe(true);
     expect(decision.model).toBe("deepseek-v4-pro");
-    expect(decision.requestedModel).toBe("jevonian/auto");
+    expect(decision.requestedModel).toBe("jevo/auto");
   });
 
-  it("strips the jevonian/ prefix from pinned models", async () => {
-    const decision = await route(baseInput(planBody("jevonian/deepseek-v4.1-flash")));
+  it("strips the jevo/ prefix from pinned models", async () => {
+    const decision = await route(baseInput(planBody("jevo/deepseek-v4.1-flash")));
     expect(decision.routed).toBe(false);
     expect(decision.reason).toBe("pinned-model");
     expect(decision.model).toBe("deepseek-v4.1-flash");
@@ -573,7 +573,7 @@ describe("decideRoute", () => {
     const result = await decideRoute({
       config,
       body: { model: "auto", input: "hi" },
-      headers: { "x-jevonian-phase": "plan" },
+      headers: { "x-jevo-phase": "plan" },
       store: new SessionStore(60_000),
       kind: "responses",
       now: 1_000,
@@ -585,7 +585,7 @@ describe("decideRoute", () => {
 
   it("honors an explicit phase header", async () => {
     const decision = await route(
-      baseInput(planBody(), new SessionStore(60_000), { "x-jevonian-phase": "execute" }),
+      baseInput(planBody(), new SessionStore(60_000), { "x-jevo-phase": "execute" }),
     );
     expect(decision.phase).toBe("execute");
     expect(decision.model).toBe("deepseek-v4.1-flash");
@@ -654,7 +654,7 @@ describe("decideRoute with the Jev brain", () => {
     expect(decision.model).toBe("deepseek-v4.1-flash");
     expect(decision.brain).toBe("jev");
     expect(decision.reason).toBe("brain:execute");
-    const records = readFileSync(process.env.JEVONIAN_LEDGER ?? "", "utf8")
+    const records = readFileSync(process.env.JEVO_LEDGER ?? "", "utf8")
       .split("\n")
       .filter(Boolean)
       .map((line) => JSON.parse(line) as Record<string, unknown>);
@@ -849,7 +849,7 @@ describe("decideRoute with the Jev brain", () => {
     expect(result.brain).toBe("jev");
     expect(result.brainChannel).toBe("custom");
     expect(result.reason).toBe("brain:execute");
-    const records = readFileSync(process.env.JEVONIAN_LEDGER ?? "", "utf8")
+    const records = readFileSync(process.env.JEVO_LEDGER ?? "", "utf8")
       .split("\n")
       .filter(Boolean)
       .map((line) => JSON.parse(line) as Record<string, unknown>)
@@ -861,7 +861,7 @@ describe("decideRoute with the Jev brain", () => {
 
   it("falls back to heuristic routing when every brain fails", async () => {
     // Disable retries so a permanently dead brain fails in one pass (no backoff sleep).
-    process.env.JEVONIAN_UPSTREAM_RETRIES = "0";
+    process.env.JEVO_UPSTREAM_RETRIES = "0";
     vi.stubGlobal("fetch", async () => new Response("boom", { status: 500 }));
     const result = await decideRoute(jevInput());
     // Soft-fail: keep the turn alive with classifyPhase rather than 502ing Cursor.
@@ -871,11 +871,11 @@ describe("decideRoute with the Jev brain", () => {
     expect(result.phase).toBe("plan");
     vi.unstubAllGlobals();
     delete process.env.TYPESAFE_API_KEY;
-    delete process.env.JEVONIAN_UPSTREAM_RETRIES;
+    delete process.env.JEVO_UPSTREAM_RETRIES;
   });
 
   it("retries the whole brain round when every channel fails once", async () => {
-    process.env.JEVONIAN_UPSTREAM_RETRIES = "1";
+    process.env.JEVO_UPSTREAM_RETRIES = "1";
     let hits = 0;
     vi.stubGlobal("fetch", async () => {
       hits += 1;
@@ -893,7 +893,7 @@ describe("decideRoute with the Jev brain", () => {
     if ("error" in result) throw new Error(result.error);
     expect(result.brain).toBe("jev");
     expect(hits).toBe(3);
-    const records = readFileSync(process.env.JEVONIAN_LEDGER ?? "", "utf8")
+    const records = readFileSync(process.env.JEVO_LEDGER ?? "", "utf8")
       .split("\n")
       .filter(Boolean)
       .map((line) => JSON.parse(line) as Record<string, unknown>)
@@ -902,7 +902,7 @@ describe("decideRoute with the Jev brain", () => {
     expect(records.map((record) => record.status)).toEqual([502, 200]);
     vi.unstubAllGlobals();
     delete process.env.TYPESAFE_API_KEY;
-    delete process.env.JEVONIAN_UPSTREAM_RETRIES;
+    delete process.env.JEVO_UPSTREAM_RETRIES;
   });
   it("falls back to the first candidate when the brain names an unknown model", async () => {
     vi.stubGlobal(
@@ -1115,15 +1115,15 @@ describe("custom routings", () => {
       },
     });
     const { virtualModels, clientModels, isVirtualModel } = await import("./routing");
-    expect(virtualModels(config)).toContain("jevonian/frontend");
-    expect(clientModels(config)).toContain("jevonian/frontend");
-    expect(isVirtualModel("jevonian/frontend", config)).toBe(true);
-    expect(isVirtualModel("jevonian/frontend")).toBe(false);
+    expect(virtualModels(config)).toContain("jevo/frontend");
+    expect(clientModels(config)).toContain("jevo/frontend");
+    expect(isVirtualModel("jevo/frontend", config)).toBe(true);
+    expect(isVirtualModel("jevo/frontend")).toBe(false);
 
     const decision = await route({
       config,
       body: {
-        model: "jevonian/frontend",
+        model: "jevo/frontend",
         messages: [{ role: "user", content: "style the button" }],
       },
       headers: {},
@@ -1454,7 +1454,7 @@ describe("per-model provider allow-list", () => {
     const decision = await decideRoute({
       config,
       body: {
-        model: "jevonian/execute",
+        model: "jevo/execute",
         messages: [{ role: "user", content: "implement it" }],
       },
       headers: {},

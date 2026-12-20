@@ -535,7 +535,7 @@ export function LogDetailPage() {
             )}
             <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
               Prompts are captured on this machine only, stored with 0600 permissions under the Jevo
-              data directory, and never leave the device. Set <code>JEVONIAN_CAPTURE_BODIES=0</code>{" "}
+              data directory, and never leave the device. Set <code>JEVO_CAPTURE_BODIES=0</code>{" "}
               to stop capturing them.
             </p>
           </CardContent>

@@ -26,7 +26,7 @@ import { dataDir } from "./paths";
  */
 
 /** Same sentinel desktop clients use; accepted only from loopback. */
-const AUTH_TOKEN = "jevonian-local";
+const AUTH_TOKEN = "jevo-local";
 
 /** Env keys Jevo owns inside Claude Code's settings `env` block. */
 export const CLAUDE_CODE_MANAGED_ENV_KEYS = [
@@ -101,7 +101,7 @@ function backupFile(path: string): void {
   if (!existsSync(path)) return;
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   try {
-    renameSync(path, `${path}.jevonian-backup-${stamp}`);
+    renameSync(path, `${path}.jevo-backup-${stamp}`);
   } catch {
     // Backup is best-effort; never block the apply on it.
   }
@@ -153,7 +153,7 @@ function clearRestoreState(): void {
   backupFile(path);
 }
 
-/** `jevonian/auto` → "Jevo Auto". */
+/** `jevo/auto` → "Jevo Auto". */
 export function claudeCodeModelLabel(model: string): string {
   const tail = model.includes("/") ? model.slice(model.lastIndexOf("/") + 1) : model;
   const words = tail
@@ -166,15 +166,15 @@ export function claudeCodeModelLabel(model: string): string {
 /**
  * Picks the primary and fast models Claude Code's tier env vars should resolve
  * to. Mirrors Ollama: one selected model for opus/sonnet/subagent, and a
- * lighter alias for haiku when `jevonian/utility` is in the offer list.
+ * lighter alias for haiku when `jevo/utility` is in the offer list.
  */
 export function resolveClaudeCodeModels(
   models: readonly string[],
   override?: string,
 ): ClaudeCodeModelRouting {
-  const primary = (override?.trim() || models[0] || "jevonian/auto").trim();
+  const primary = (override?.trim() || models[0] || "jevo/auto").trim();
   const utility = models.find(
-    (model) => model === "jevonian/utility" || model.endsWith("/utility"),
+    (model) => model === "jevo/utility" || model.endsWith("/utility"),
   );
   return { primary, fast: utility ?? primary };
 }
@@ -295,7 +295,7 @@ export function claudeCodeStatus(port: number): ClaudeCodeStatus {
     baseUrl: connected ? baseUrl : undefined,
     reason: installed
       ? undefined
-      : "Claude Code CLI was not found. Install it, then Connect or run `jevonian launch claude`.",
+      : "Claude Code CLI was not found. Install it, then Connect or run `jevo launch claude`.",
   };
 }
 
@@ -361,8 +361,8 @@ export function restoreClaudeCode(): ClaudeCodeStatus {
  * its own `ANTHROPIC_BASE_URL` there would otherwise silently take over `launch claude`.
  * Command-line settings outrank user settings, and they apply to this session only.
  *
- * Claude Code's UI shows the model it asked for (`jevonian/auto`), never the one Jev routed
- * the turn to; the status line (`jevonian statusline`) is what makes each decision visible.
+ * Claude Code's UI shows the model it asked for (`jevo/auto`), never the one Jev routed
+ * the turn to; the status line (`jevo statusline`) is what makes each decision visible.
  * A status line the user configured themselves wins, and `JEVO_NO_STATUSLINE=1` opts out.
  */
 export function launchSettingsArgs(env: Record<string, string>, cwd = process.cwd()): string[] {
@@ -381,7 +381,7 @@ export function launchSettingsArgs(env: Record<string, string>, cwd = process.cw
   if (cli && !process.env.JEVO_NO_STATUSLINE && !configured) {
     settings.statusLine = { type: "command", command: `"${process.execPath}" "${cli}" statusline` };
   }
-  // jev-skill-router (`jevonian skillroute`): Jev picks the installed skill that fits the
+  // jev-skill-router (`jevo skillroute`): Jev picks the installed skill that fits the
   // prompt and its SKILL.md is loaded into the turn. Separate from model routing; JEVO_SKILL_ROUTER=off.
   if (cli && process.env.JEVO_SKILL_ROUTER !== "off") {
     const hook = {
@@ -460,7 +460,7 @@ export async function launchClaudeCode(options: ClaudeCodeLaunchOptions): Promis
   const claudePath = findClaudeCodePath();
   if (!claudePath) {
     throw new Error(
-      "claude binary not found. Install Claude Code, then re-run `jevonian launch claude`.",
+      "claude binary not found. Install Claude Code, then re-run `jevo launch claude`.",
     );
   }
 

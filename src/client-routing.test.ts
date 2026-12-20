@@ -51,7 +51,7 @@ describe("isLocalClientRequest", () => {
     });
 
   it("accepts a sentinel from loopback on a loopback-bound server", () => {
-    expect(sentinel("jevonian-local", "127.0.0.1")).toBe(true);
+    expect(sentinel("jevo-local", "127.0.0.1")).toBe(true);
     expect(sentinel("ollama-local-codex", "::1")).toBe(true);
     expect(sentinel("ollama", "::ffff:127.0.0.1", "localhost")).toBe(true);
   });
@@ -65,7 +65,7 @@ describe("isLocalClientRequest", () => {
 
   it("rejects a sentinel arriving from a remote peer", () => {
     // The critical case: a tunneled request must never use the sentinel.
-    expect(sentinel("jevonian-local", "203.0.113.7")).toBe(false);
+    expect(sentinel("jevo-local", "203.0.113.7")).toBe(false);
   });
 
   it("rejects an account session arriving from a remote peer", () => {
@@ -76,8 +76,8 @@ describe("isLocalClientRequest", () => {
 
   it("rejects the sentinel when the server is bound to all interfaces", () => {
     // 0.0.0.0 accepts LAN traffic, so the sentinel would be a public bypass.
-    expect(sentinel("jevonian-local", "127.0.0.1", "0.0.0.0")).toBe(false);
-    expect(sentinel("jevonian-local", "127.0.0.1", "::")).toBe(false);
+    expect(sentinel("jevo-local", "127.0.0.1", "0.0.0.0")).toBe(false);
+    expect(sentinel("jevo-local", "127.0.0.1", "::")).toBe(false);
     expect(account("127.0.0.1", "0.0.0.0")).toBe(false);
   });
 
@@ -121,9 +121,9 @@ describe("isAccountProbe", () => {
 });
 
 describe("shouldProxyNativeCodex", () => {
-  it("keeps jevonian models on the local router", async () => {
+  it("keeps jevo models on the local router", async () => {
     const { shouldProxyNativeCodex } = await import("./account");
-    expect(shouldProxyNativeCodex("jevonian/auto", new Headers())).toBe(false);
+    expect(shouldProxyNativeCodex("jevo/auto", new Headers())).toBe(false);
     expect(shouldProxyNativeCodex("auto", new Headers({ "chatgpt-account-id": "a" }))).toBe(false);
   });
 
@@ -146,7 +146,7 @@ describe("shouldProxyNativeCodex", () => {
     expect(
       shouldProxyNativeCodex(
         "gpt-5.6-sol",
-        new Headers({ authorization: "Bearer jevonian-local" }),
+        new Headers({ authorization: "Bearer jevo-local" }),
       ),
     ).toBe(false);
   });
@@ -214,18 +214,18 @@ describe("remoteAddressOf", () => {
 describe("desktop client model list", () => {
   it("advertises Jevo's routing aliases, not upstream model names", () => {
     // Direct `/v1/models` clients still see phase aliases. Desktop inject is Auto-only.
-    for (const alias of VIRTUAL_MODELS) expect(alias.startsWith("jevonian/")).toBe(true);
-    expect(VIRTUAL_MODELS).toContain("jevonian/auto");
+    for (const alias of VIRTUAL_MODELS) expect(alias.startsWith("jevo/")).toBe(true);
+    expect(VIRTUAL_MODELS).toContain("jevo/auto");
   });
 
   it("treats the aliases as virtual so routing accepts them", () => {
-    expect(isVirtualModel("jevonian/auto")).toBe(true);
+    expect(isVirtualModel("jevo/auto")).toBe(true);
     expect(isVirtualModel("auto")).toBe(true);
-    expect(isVirtualModel("jevonian/plan")).toBe(true);
+    expect(isVirtualModel("jevo/plan")).toBe(true);
     expect(isVirtualModel("deepseek-v4-1-flash")).toBe(false);
   });
 
-  it("injects only jevonian/auto into desktop pickers", async () => {
+  it("injects only jevo/auto into desktop pickers", async () => {
     const { desktopModels, isDesktopRoutedModel } = await import("./routing");
     const { parseConfig } = await import("./config");
     const config = parseConfig({
@@ -240,8 +240,8 @@ describe("desktop client model list", () => {
       ],
       routing: { mode: "auto", tiers: { plan: ["m"] } },
     });
-    expect(desktopModels(config)).toEqual(["jevonian/auto"]);
-    expect(isDesktopRoutedModel("jevonian/auto")).toBe(true);
+    expect(desktopModels(config)).toEqual(["jevo/auto"]);
+    expect(isDesktopRoutedModel("jevo/auto")).toBe(true);
     expect(isDesktopRoutedModel("gpt-5.6-sol")).toBe(false);
   });
 
@@ -265,7 +265,7 @@ describe("codex auth safety", () => {
     codexDir = join(home, ".codex");
     mkdirSync(codexDir, { recursive: true });
     vi.stubEnv("HOME", home);
-    vi.stubEnv("JEVONIAN_DATA_DIR", join(home, "data"));
+    vi.stubEnv("JEVO_DATA_DIR", join(home, "data"));
   });
 
   afterEach(() => {
@@ -281,22 +281,22 @@ describe("codex auth safety", () => {
     const login = { auth_mode: "chatgpt", tokens: { refresh_token: "rt-secret" } };
     writeFileSync(authPath(), JSON.stringify(login));
 
-    applyChatGpt({ port: 8787, models: ["jevonian/auto"] });
+    applyChatGpt({ port: 8787, models: ["jevo/auto"] });
 
     expect(JSON.parse(readFileSync(authPath(), "utf8"))).toEqual(login);
   });
 
   it("creates the sentinel only when no auth file exists", () => {
-    applyChatGpt({ port: 8787, models: ["jevonian/auto"] });
+    applyChatGpt({ port: 8787, models: ["jevo/auto"] });
 
     const created = JSON.parse(readFileSync(authPath(), "utf8"));
     expect(created.auth_mode).toBe("apikey");
-    expect(created.OPENAI_API_KEY).toBe("jevonian-local");
+    expect(created.OPENAI_API_KEY).toBe("jevo-local");
   });
 
   it("advertises image input so ChatGPT does not reject attachments", () => {
-    applyChatGpt({ port: 8787, models: ["jevonian/auto"] });
-    const catalog = JSON.parse(readFileSync(join(codexDir, "jevonian-models.json"), "utf8")) as {
+    applyChatGpt({ port: 8787, models: ["jevo/auto"] });
+    const catalog = JSON.parse(readFileSync(join(codexDir, "jevo-models.json"), "utf8")) as {
       models: Array<{
         slug: string;
         input_modalities: string[];
@@ -304,7 +304,7 @@ describe("codex auth safety", () => {
         supported_in_api: boolean;
       }>;
     };
-    const injected = catalog.models.find((model) => model.slug === "jevonian/auto");
+    const injected = catalog.models.find((model) => model.slug === "jevo/auto");
     expect(injected).toBeDefined();
     expect(injected?.input_modalities).toEqual(["text", "image"]);
     expect(injected?.supports_image_detail_original).toBe(true);
@@ -328,28 +328,28 @@ describe("codex auth safety", () => {
       }),
     );
 
-    applyChatGpt({ port: 8787, models: ["jevonian/auto"] });
+    applyChatGpt({ port: 8787, models: ["jevo/auto"] });
 
-    const catalog = JSON.parse(readFileSync(join(codexDir, "jevonian-models.json"), "utf8")) as {
+    const catalog = JSON.parse(readFileSync(join(codexDir, "jevo-models.json"), "utf8")) as {
       models: Array<{ slug: string; supported_in_api: boolean; priority: number }>;
     };
-    expect(catalog.models.map((model) => model.slug)).toEqual(["jevonian/auto", "gpt-5.6-sol"]);
+    expect(catalog.models.map((model) => model.slug)).toEqual(["jevo/auto", "gpt-5.6-sol"]);
     expect(catalog.models[0]?.supported_in_api).toBe(true);
     expect(catalog.models[1]?.supported_in_api).toBe(false);
     // Injected Auto sorts above natives (lower priority number).
     expect(catalog.models[0]!.priority).toBeLessThan(catalog.models[1]!.priority);
 
     const routing = JSON.parse(
-      readFileSync(join(codexDir, "jevonian-codex-routing.json"), "utf8"),
+      readFileSync(join(codexDir, "jevo-codex-routing.json"), "utf8"),
     ) as { models: Array<{ slug: string }> };
-    expect(routing.models).toEqual([{ slug: "jevonian/auto" }]);
+    expect(routing.models).toEqual([{ slug: "jevo/auto" }]);
   });
 
   it("keeps a login when restoring, and removes only its own sentinel", () => {
     const login = { auth_mode: "chatgpt", tokens: { refresh_token: "rt-secret" } };
     writeFileSync(authPath(), JSON.stringify(login));
 
-    applyChatGpt({ port: 8787, models: ["jevonian/auto"] });
+    applyChatGpt({ port: 8787, models: ["jevo/auto"] });
     restoreChatGpt();
 
     // The login was never touched, so it is still there.
@@ -357,7 +357,7 @@ describe("codex auth safety", () => {
   });
 
   it("deletes the sentinel on restore when it created the file", () => {
-    applyChatGpt({ port: 8787, models: ["jevonian/auto"] });
+    applyChatGpt({ port: 8787, models: ["jevo/auto"] });
     expect(existsSync(authPath())).toBe(true);
 
     restoreChatGpt();

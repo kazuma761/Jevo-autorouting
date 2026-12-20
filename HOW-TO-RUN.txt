@@ -28,10 +28,10 @@ PORTS
 
 2. STOP THE OLD VERSION (if it is running)
 ------------------------------------------
-  The old installed "jevonian" and this Jevo both use port 8787,
+  The old installed "jevo" and this Jevo both use port 8787,
   so only one can run at a time.
 
-    jevonian stop
+    jevo stop
 
 
 3. START JEVO
@@ -45,11 +45,11 @@ PORTS
 
 4. RUN CLAUDE CODE THROUGH JEVO
 -------------------------------
-    node ~/Documents/Jevo/dist/cli.mjs launch claude --model jevonian/auto
+    node ~/Documents/Jevo/dist/cli.mjs launch claude --model jevo/auto
 
   One-shot question (no interactive session):
 
-    node ~/Documents/Jevo/dist/cli.mjs launch claude --model jevonian/auto -- -p "your question"
+    node ~/Documents/Jevo/dist/cli.mjs launch claude --model jevo/auto -- -p "your question"
 
   SEE WHICH MODEL JEV PICKED (live, at the bottom of Claude Code):
 
@@ -63,7 +63,7 @@ PORTS
 
   It updates after every turn and is switched on automatically by "launch claude".
   If you already have your own Claude Code status line, yours is kept.
-  To turn Jevo's off:   JEVO_NO_STATUSLINE=1 node ~/Documents/Jevo/dist/cli.mjs launch claude --model jevonian/auto
+  To turn Jevo's off:   JEVO_NO_STATUSLINE=1 node ~/Documents/Jevo/dist/cli.mjs launch claude --model jevo/auto
 
 
 5. EVERYDAY COMMANDS
@@ -81,7 +81,7 @@ PORTS
   Add these once, then just type "jevo" or "jevo-claude":
 
     echo "alias jevo='node ~/Documents/Jevo/dist/cli.mjs'" >> ~/.zshrc
-    echo "alias jevo-claude='node ~/Documents/Jevo/dist/cli.mjs launch claude --model jevonian/auto'" >> ~/.zshrc
+    echo "alias jevo-claude='node ~/Documents/Jevo/dist/cli.mjs launch claude --model jevo/auto'" >> ~/.zshrc
     source ~/.zshrc
 
 
@@ -91,28 +91,28 @@ PORTS
 
     Base URL:  http://127.0.0.1:8787/v1
     API key:   sk-jev-...
-    Model:     jevonian/auto
+    Model:     jevo/auto
 
-  Other model names:  jevonian/plan  jevonian/execute  jevonian/utility  jevonian/chat
+  Other model names:  jevo/plan  jevo/execute  jevo/utility  jevo/chat
 
 
 8. WHERE THINGS LIVE
 --------------------
-  Settings and routing:   ~/.config/jevonian/config.json
-  Provider/brain keys:    ~/.config/jevonian/credentials.json   (never share this)
-  Logs and usage ledger:  ~/.local/share/jevonian/
-  Server log:             ~/.local/share/jevonian/serve.log
+  Settings and routing:   ~/.config/jevo/config.json
+  Provider/brain keys:    ~/.config/jevo/credentials.json   (never share this)
+  Logs and usage ledger:  ~/.local/share/jevo/
+  Server log:             ~/.local/share/jevo/serve.log
 
 
 9. IF SOMETHING GOES WRONG
 --------------------------
   Dashboard will not open / port 8787 busy:
-      jevonian stop
+      jevo stop
       node ~/Documents/Jevo/dist/cli.mjs stop
       node ~/Documents/Jevo/dist/cli.mjs
 
   See what the server is doing:
-      tail -40 ~/.local/share/jevonian/serve.log
+      tail -40 ~/.local/share/jevo/serve.log
 
   Every request goes to Opus / "brain unavailable" in the log:
       The Jev key is wrong or expired. Dashboard -> Providers -> Routing brain

@@ -109,7 +109,7 @@ describe("applySystemProxy", () => {
   });
 
   it("stands down when switched off by hand", () => {
-    const env: NodeJS.ProcessEnv = { JEVONIAN_SYSTEM_PROXY: "off" };
+    const env: NodeJS.ProcessEnv = { JEVO_SYSTEM_PROXY: "off" };
     expect(applySystemProxy(env, () => detected)).toBeUndefined();
     expect(env.HTTPS_PROXY).toBeUndefined();
   });

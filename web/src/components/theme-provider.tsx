@@ -2,7 +2,7 @@ import * as React from "react";
 
 export type Theme = "dark" | "light" | "system";
 
-export const THEME_STORAGE_KEY = "jevonian-theme";
+export const THEME_STORAGE_KEY = "jevo-theme";
 
 type ThemeProviderProps = {
   children: React.ReactNode;

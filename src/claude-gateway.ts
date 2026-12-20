@@ -6,13 +6,13 @@ import { desktopModels } from "./routing";
  * client. Its model picker is driven by a registry of Claude models the app
  * ships with: a discovered row is kept only when the app already knows the id,
  * and a configured row is dropped when the id is not an Anthropic model. A
- * gateway therefore cannot invent ids like `jevonian/auto` — it has to stand in
+ * gateway therefore cannot invent ids like `jevo/auto` — it has to stand in
  * for a Claude model, the same way Ollama does.
  *
  * So Jevo maps the models it injects into the desktop picker onto the
  * ids the app knows how to render, and translates those ids back to Jevo
  * aliases when a request arrives. ChatGPT Desktop gets a dual catalog
- * (native + `jevonian/auto`); Claude's third-party gateway can only show the
+ * (native + `jevo/auto`); Claude's third-party gateway can only show the
  * injected stand-ins — one slot for Auto, the same way Ollama limits the list.
  */
 export type ClaudeGatewayFamily = "sonnet" | "opus" | "haiku" | "fable" | "mythos";
@@ -44,7 +44,7 @@ const SLOT_TEMPLATES: ReadonlyArray<{
   { id: "claude-haiku-4-5-20251001", family: "haiku", createdAt: "2025-10-01T00:00:00Z" },
 ];
 
-/** `jevonian/auto` reads as "Jevo Auto"; other ids keep their own words. */
+/** `jevo/auto` reads as "Jevo Auto"; other ids keep their own words. */
 function labelFor(model: string): string {
   const tail = model.includes("/") ? model.slice(model.lastIndexOf("/") + 1) : model;
   const words = tail
@@ -136,7 +136,7 @@ export function claudeGatewayModels(models: readonly string[]): Record<string, u
  * health checks send `claude-haiku-4-5-20251001` for "Jevo Utility"). A
  * provider that happens to catalog the same snapshot — OpenCode Go especially —
  * must not steal the request into a pinned pass-through, or the probe lands on
- * an exhausted subscription instead of running through jevonian/* routing.
+ * an exhausted subscription instead of running through jevo/* routing.
  */
 export function resolveClaudeGatewayModel(
   requested: string,

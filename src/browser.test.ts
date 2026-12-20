@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { openBrowserOnce, shouldSkipBrowserOpen, type BrowserState } from "./browser";
 
 function statePath(): string {
-  return join(mkdtempSync(join(tmpdir(), "jevonian-browser-")), "browser-state.json");
+  return join(mkdtempSync(join(tmpdir(), "jevo-browser-")), "browser-state.json");
 }
 
 const NOW = Date.parse("2026-09-20T00:00:00.000Z");

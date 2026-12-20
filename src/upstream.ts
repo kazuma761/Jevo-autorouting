@@ -230,7 +230,7 @@ function remoteCompactionDecision(
     };
   }
   const requestedRaw = typeof body.model === "string" ? body.model : "";
-  const requested = requestedRaw.replace(/^jevonian\//, "");
+  const requested = requestedRaw.replace(/^jevo\//, "");
   const model = preferred.models.some((entry) => entry.id === requested)
     ? requested
     : preferred.models.find((candidate) => candidate.id.length > 0)?.id;
@@ -387,22 +387,22 @@ function decisionMeta(
 
 function decisionHeaders(decision: RouteDecision, retries = 0): Record<string, string> {
   return {
-    "x-jevonian-model": decision.model,
-    "x-jevonian-provider": decision.provider,
-    "x-jevonian-phase": decision.phase,
-    "x-jevonian-session": decision.session,
-    "x-jevonian-reason": decision.reason,
+    "x-jevo-model": decision.model,
+    "x-jevo-provider": decision.provider,
+    "x-jevo-phase": decision.phase,
+    "x-jevo-session": decision.session,
+    "x-jevo-reason": decision.reason,
     // Reported only when the turn needed one, so a healthy response stays uncluttered.
-    ...(retries > 0 ? { "x-jevonian-retries": String(retries) } : {}),
-    ...(decision.cache ? { "x-jevonian-cache-state": decision.cache.state } : {}),
-    ...(decision.brain ? { "x-jevonian-brain": decision.brain } : {}),
-    ...(decision.brainChannel ? { "x-jevonian-brain-channel": decision.brainChannel } : {}),
-    ...(decision.canonical ? { "x-jevonian-canonical": decision.canonical } : {}),
-    ...(decision.effort ? { "x-jevonian-effort": decision.effort } : {}),
-    ...(decision.effortNote ? { "x-jevonian-effort-note": decision.effortNote } : {}),
+    ...(retries > 0 ? { "x-jevo-retries": String(retries) } : {}),
+    ...(decision.cache ? { "x-jevo-cache-state": decision.cache.state } : {}),
+    ...(decision.brain ? { "x-jevo-brain": decision.brain } : {}),
+    ...(decision.brainChannel ? { "x-jevo-brain-channel": decision.brainChannel } : {}),
+    ...(decision.canonical ? { "x-jevo-canonical": decision.canonical } : {}),
+    ...(decision.effort ? { "x-jevo-effort": decision.effort } : {}),
+    ...(decision.effortNote ? { "x-jevo-effort-note": decision.effortNote } : {}),
     // Skipped models are reported one header per model, never dropped silently.
     ...(decision.skipped && decision.skipped.length > 0
-      ? { "x-jevonian-skipped": skippedHeader(decision.skipped) }
+      ? { "x-jevo-skipped": skippedHeader(decision.skipped) }
       : {}),
   };
 }
@@ -416,7 +416,7 @@ function skippedHeader(skipped: RouteSkip[]): string {
 
 function errorResponse(c: Context, meta: RequestMeta, status: number, message: string): Response {
   record(meta, status, emptyUsage(), null, true, message);
-  return c.json({ error: { message, type: "jevonian_error" } }, status as 400);
+  return c.json({ error: { message, type: "jevo_error" } }, status as 400);
 }
 
 /**
@@ -1219,7 +1219,7 @@ async function forward(
   }
 
   // ChatGPT Desktop dual catalog: native models keep using OpenAI / the
-  // ChatGPT subscription. Only `jevonian/*` (and bare `auto`) stay on Jevo.
+  // ChatGPT subscription. Only `jevo/*` (and bare `auto`) stay on Jevo.
   if (clientKind === "responses" || clientKind === "openai") {
     const model = typeof body.model === "string" ? body.model : "";
     const nativeRoute = shouldProxyNativeCodex(model, c.req.raw.headers);
@@ -1280,7 +1280,7 @@ async function forward(
           });
     if ("error" in initial) {
       return c.json(
-        { error: { message: initial.error, type: "jevonian_error" } },
+        { error: { message: initial.error, type: "jevo_error" } },
         (initial.status ?? 400) as 400,
       );
     }
@@ -1658,7 +1658,7 @@ async function forward(
         }
         return devinErrorResponse(meta, clientKind, error, {
           ...decisionHeaders(decision, meta.retries),
-          ...(quotaFailovers > 0 ? { "x-jevonian-quota-failovers": String(quotaFailovers) } : {}),
+          ...(quotaFailovers > 0 ? { "x-jevo-quota-failovers": String(quotaFailovers) } : {}),
         });
       }
       return devinClientResponse({
@@ -1673,7 +1673,7 @@ async function forward(
         token: auth.token,
         headers: {
           ...decisionHeaders(decision, meta.retries),
-          ...(quotaFailovers > 0 ? { "x-jevonian-quota-failovers": String(quotaFailovers) } : {}),
+          ...(quotaFailovers > 0 ? { "x-jevo-quota-failovers": String(quotaFailovers) } : {}),
         },
       });
     }
@@ -1724,7 +1724,7 @@ async function forward(
         headers: {
           "content-type": upstream.headers.get("content-type") ?? "application/json",
           ...decisionHeaders(decision, meta.retries),
-          ...(quotaFailovers > 0 ? { "x-jevonian-quota-failovers": String(quotaFailovers) } : {}),
+          ...(quotaFailovers > 0 ? { "x-jevo-quota-failovers": String(quotaFailovers) } : {}),
         },
       });
     }
@@ -1948,7 +1948,7 @@ async function forward(
         if (!completed || failure) {
           const message = failure ?? "upstream stream ended before completion";
           record(meta, 502, emptyUsage(), null, true, message);
-          return c.json({ error: { message, type: "jevonian_error" } }, 502);
+          return c.json({ error: { message, type: "jevo_error" } }, 502);
         }
         const response = asRecord(completed.response);
         const result = chatResultFromResponse(response);
@@ -1976,7 +1976,7 @@ async function forward(
         if (!completed || failure) {
           const message = failure ?? "upstream stream ended before completion";
           record(meta, 502, emptyUsage(), null, true, message);
-          return c.json({ error: { message, type: "jevonian_error" } }, 502);
+          return c.json({ error: { message, type: "jevo_error" } }, 502);
         }
         const response = repairResponsesOutput(asRecord(completed.response), events);
         const usage = responsesUsage(response.usage);

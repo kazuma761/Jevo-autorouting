@@ -1,7 +1,7 @@
 /**
- * Claude Code status line for `jevonian launch claude`.
+ * Claude Code status line for `jevo launch claude`.
  *
- * Claude Code shows the model it asked for (`jevonian/auto`), never the one Jev routed the
+ * Claude Code shows the model it asked for (`jevo/auto`), never the one Jev routed the
  * turn to, so the routing decision is invisible in the terminal. Claude Code runs a status
  * line command after each turn and pipes the session as JSON on stdin; this reads the ledger
  * for that session and prints the model, scenario and Jev's confidence for the latest turn.
@@ -140,7 +140,7 @@ export function renderStatusLine(
   } else if (record.brain) {
     // Every brain channel failed and a fixed rule chose the routing instead.
     parts.push(`${RED}${record.brain} (Jev unavailable)${RESET}`);
-  } else if (!record.requestedModel?.startsWith("jevonian/auto")) {
+  } else if (!record.requestedModel?.startsWith("jevo/auto")) {
     parts.push(`pinned ${record.requestedModel ?? ""}`.trim());
   }
   if (record.effort) parts.push(`effort ${record.effort}`);
@@ -149,7 +149,7 @@ export function renderStatusLine(
   return `${parts.join(` ${DIM}·${RESET} `)} ${tail}`;
 }
 
-/** `jevonian statusline`: read Claude Code's session JSON on stdin and print one line. */
+/** `jevo statusline`: read Claude Code's session JSON on stdin and print one line. */
 export async function statusLineCommand(): Promise<void> {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);

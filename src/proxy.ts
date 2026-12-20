@@ -32,7 +32,7 @@ const PROXY_ENV = [
   "all_proxy",
 ];
 
-/** `JEVONIAN_SYSTEM_PROXY=off` keeps Jevo on a direct connection. */
+/** `JEVO_SYSTEM_PROXY=off` keeps Jevo on a direct connection. */
 function isOptedOut(value: string | undefined): boolean {
   const flag = (value ?? "").trim().toLowerCase();
   return flag === "off" || flag === "0" || flag === "false" || flag === "no";
@@ -260,7 +260,7 @@ export function applySystemProxy(
   env: NodeJS.ProcessEnv = process.env,
   detect: () => SystemProxy | undefined = detectSystemProxy,
 ): SystemProxy | undefined {
-  if (isOptedOut(env.JEVONIAN_SYSTEM_PROXY)) return undefined;
+  if (isOptedOut(env.JEVO_SYSTEM_PROXY)) return undefined;
   if (hasProxyEnv(env)) return undefined;
   const proxy = detect();
   if (!proxy) return undefined;
@@ -287,7 +287,7 @@ export function useSystemProxy(
   env: NodeJS.ProcessEnv = process.env,
   detect: () => SystemProxy | undefined = detectSystemProxy,
 ): SystemProxy | undefined {
-  if (isOptedOut(env.JEVONIAN_SYSTEM_PROXY)) return undefined;
+  if (isOptedOut(env.JEVO_SYSTEM_PROXY)) return undefined;
   if (hasProxyEnv(env)) {
     installProxyAgent();
     return undefined;

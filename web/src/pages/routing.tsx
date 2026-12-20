@@ -67,7 +67,7 @@ const BEHAVIOUR: Array<{ signal: string; decision: string }> = [
   },
   {
     signal: "Conversation too large for a model",
-    decision: "withheld, and listed in x-jevonian-skipped",
+    decision: "withheld, and listed in x-jevo-skipped",
   },
   {
     signal: "Nothing fits the context",
@@ -1012,7 +1012,7 @@ export function RoutingPage() {
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="newId">Id (jevonian/…)</Label>
+                  <Label htmlFor="newId">Id (jevo/…)</Label>
                   <Input
                     id="newId"
                     value={newId}
@@ -1035,7 +1035,7 @@ export function RoutingPage() {
                   Create
                 </Button>
                 <span className="text-[11px] text-muted-foreground">
-                  Alias will be <code>jevonian/{newId || "…"}</code>
+                  Alias will be <code>jevo/{newId || "…"}</code>
                 </span>
               </div>
             </div>
@@ -1088,7 +1088,7 @@ export function RoutingPage() {
                             />
                           </div>
                           <span className="text-[10px] text-muted-foreground">
-                            <code>jevonian/{routing.id}</code>
+                            <code>jevo/{routing.id}</code>
                             {builtin ? " · builtin" : " · custom"}
                           </span>
                         </div>
@@ -1292,7 +1292,7 @@ export function RoutingPage() {
               </>
             ) : (
               <span className="text-muted-foreground">
-                No routing brain configured — <code>jevonian/auto</code> stays disabled until you
+                No routing brain configured — <code>jevo/auto</code> stays disabled until you
                 add one.
               </span>
             )}

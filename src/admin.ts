@@ -138,7 +138,7 @@ function parseLimitUsd(value: unknown): number | null {
  * Models advertised to desktop clients.
  *
  * Clients must see Jevo's virtual routing aliases, not upstream model
- * names: the whole point is that `jevonian/auto` routes dynamically, so
+ * names: the whole point is that `jevo/auto` routes dynamically, so
  * exposing `deepseek-v4-1-flash` would pin the client to one provider and hide
  * Jevo behind it. Upstream names are only used as a fallback when routing
  * is off and no alias exists.

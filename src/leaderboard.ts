@@ -14,7 +14,7 @@ export const LEADERBOARD_CACHE_TTL_MS = 12 * 60 * 60 * 1_000;
  * `openai/gpt-5.5` / `anthropic/claude-opus-5`.
  */
 export const MODELS_DEV_MODELS_URL =
-  process.env.JEVONIAN_MODELS_DEV_MODELS_URL ?? "https://models.dev/models.json";
+  process.env.JEVO_MODELS_DEV_MODELS_URL ?? "https://models.dev/models.json";
 
 const EFFORT_TOKENS = [
   "xhigh",
@@ -268,7 +268,7 @@ export async function fetchModelsDevBenchmarks(
   const response = await fetch(MODELS_DEV_MODELS_URL, {
     headers: {
       accept: "application/json",
-      "user-agent": "jevonian-catalog-sync",
+      "user-agent": "jevo-catalog-sync",
     },
     signal: signal ?? AbortSignal.timeout(45_000),
   });

@@ -40,24 +40,24 @@ it("resolves the CLI entry to an absolute path", () => {
 it("builds a KeepAlive LaunchAgent plist with serve arguments", () => {
   const plist = buildServicePlist({
     node: "/opt/homebrew/bin/node",
-    entry: "/Users/me/jevonian/dist/cli.mjs",
-    logPath: "/Users/me/.local/share/jevonian/serve.log",
-    env: { JEVONIAN_CONFIG: "/tmp/config.json", PATH: "/opt/homebrew/bin:/usr/bin:/bin" },
+    entry: "/Users/me/jevo/dist/cli.mjs",
+    logPath: "/Users/me/.local/share/jevo/serve.log",
+    env: { JEVO_CONFIG: "/tmp/config.json", PATH: "/opt/homebrew/bin:/usr/bin:/bin" },
   });
   expect(plist).toContain(`<string>${SERVICE_LABEL}</string>`);
   expect(plist).toContain("<string>/opt/homebrew/bin/node</string>");
-  expect(plist).toContain("<string>/Users/me/jevonian/dist/cli.mjs</string>");
+  expect(plist).toContain("<string>/Users/me/jevo/dist/cli.mjs</string>");
   expect(plist).toContain("<string>serve</string>");
   expect(plist).toContain("<key>KeepAlive</key>");
   expect(plist).toContain("<true/>");
   expect(plist).toContain("<key>RunAtLoad</key>");
-  expect(plist).toContain("JEVONIAN_NO_OPEN");
+  expect(plist).toContain("JEVO_NO_OPEN");
   expect(plist).toContain("<string>1</string>");
-  expect(plist).toContain("JEVONIAN_CONFIG");
+  expect(plist).toContain("JEVO_CONFIG");
   expect(plist).toContain("/tmp/config.json");
   expect(plist).toContain("<key>PATH</key>");
   expect(plist).toContain("/opt/homebrew/bin:/usr/bin:/bin");
-  expect(plist).toContain("/Users/me/.local/share/jevonian/serve.log");
+  expect(plist).toContain("/Users/me/.local/share/jevo/serve.log");
 });
 
 it("detects whether an installed plist already bakes PATH", () => {
@@ -69,7 +69,7 @@ it("detects whether an installed plist already bakes PATH", () => {
       without,
       buildServicePlist({
         node: "/opt/homebrew/bin/node",
-        entry: "/Users/me/jevonian/dist/cli.mjs",
+        entry: "/Users/me/jevo/dist/cli.mjs",
         logPath: "/tmp/serve.log",
       }),
     );
@@ -77,7 +77,7 @@ it("detects whether an installed plist already bakes PATH", () => {
       withPath,
       buildServicePlist({
         node: "/opt/homebrew/bin/node",
-        entry: "/Users/me/jevonian/dist/cli.mjs",
+        entry: "/Users/me/jevo/dist/cli.mjs",
         logPath: "/tmp/serve.log",
         env: { PATH: augmentPath("/usr/bin:/bin") },
       }),
@@ -116,12 +116,12 @@ it("escapes XML special characters in plist paths", () => {
 it("forwards selected proxy and path env vars into the agent", () => {
   expect(
     passthroughServiceEnv({
-      JEVONIAN_CONFIG: "/c.json",
+      JEVO_CONFIG: "/c.json",
       HTTPS_PROXY: "http://127.0.0.1:1082",
       IGNORED: "nope",
     }),
   ).toEqual({
-    JEVONIAN_CONFIG: "/c.json",
+    JEVO_CONFIG: "/c.json",
     HTTPS_PROXY: "http://127.0.0.1:1082",
   });
 });
@@ -129,18 +129,18 @@ it("forwards selected proxy and path env vars into the agent", () => {
 it("parses ProgramArguments back out of an installed plist", () => {
   const dir = mkdtempSync(join(tmpdir(), "jev-plist-"));
   try {
-    const plistPath = join(dir, "ai.jevonian.serve.plist");
+    const plistPath = join(dir, "ai.jevo.serve.plist");
     writeFileSync(
       plistPath,
       buildServicePlist({
         node: "/opt/homebrew/bin/node",
-        entry: "/Users/me/jevonian/dist/cli.mjs",
+        entry: "/Users/me/jevo/dist/cli.mjs",
         logPath: "/tmp/serve.log",
       }),
     );
     expect(readInstalledServeEntry(plistPath)).toEqual({
       node: "/opt/homebrew/bin/node",
-      entry: "/Users/me/jevonian/dist/cli.mjs",
+      entry: "/Users/me/jevo/dist/cli.mjs",
     });
   } finally {
     rmSync(dir, { recursive: true, force: true });

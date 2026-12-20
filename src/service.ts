@@ -9,10 +9,10 @@ import { augmentPath } from "./user-path";
 export { serveLogPath };
 
 /** LaunchAgent label. Stable across installs so bootout/bootstrap stay idempotent. */
-export const SERVICE_LABEL = "ai.jevonian.serve";
+export const SERVICE_LABEL = "ai.jevo.serve";
 
 export function servicePlistPath(): string {
-  if (process.env.JEVONIAN_SERVICE_PLIST) return process.env.JEVONIAN_SERVICE_PLIST;
+  if (process.env.JEVO_SERVICE_PLIST) return process.env.JEVO_SERVICE_PLIST;
   return join(homedir(), "Library", "LaunchAgents", `${SERVICE_LABEL}.plist`);
 }
 
@@ -53,7 +53,7 @@ export interface PlistOptions {
   node: string;
   entry: string;
   logPath: string;
-  /** Extra environment variables baked into the agent (e.g. JEVONIAN_CONFIG). */
+  /** Extra environment variables baked into the agent (e.g. JEVO_CONFIG). */
   env?: Record<string, string>;
   workingDirectory?: string;
 }
@@ -81,7 +81,7 @@ function envDictXml(env: Record<string, string>): string {
 /** Builds the LaunchAgent plist body. Pure so tests can assert the shape. */
 export function buildServicePlist(options: PlistOptions): string {
   const env = {
-    JEVONIAN_NO_OPEN: "1",
+    JEVO_NO_OPEN: "1",
     ...options.env,
   };
   const cwd = options.workingDirectory ?? dirname(options.entry);
@@ -188,10 +188,10 @@ function bootoutQuiet(): void {
 
 /** Environment keys that should move with the LaunchAgent when present at install. */
 const PASSTHROUGH_ENV = [
-  "JEVONIAN_CONFIG",
-  "JEVONIAN_DATA_DIR",
-  "JEVONIAN_LEDGER",
-  "JEVONIAN_WEB_DIR",
+  "JEVO_CONFIG",
+  "JEVO_DATA_DIR",
+  "JEVO_LEDGER",
+  "JEVO_WEB_DIR",
   "HTTP_PROXY",
   "HTTPS_PROXY",
   "ALL_PROXY",
@@ -295,7 +295,7 @@ export function uninstallService(): void {
 export function startService(): ServiceStatus {
   requireDarwin();
   if (!existsSync(servicePlistPath())) {
-    throw new Error(`Service is not installed. Run \`jevonian\` first.`);
+    throw new Error(`Service is not installed. Run \`jevo\` first.`);
   }
   if (!serviceStatus().loaded) bootstrapService();
   launchctl(["kickstart", "-k", jobTarget()]);
@@ -311,7 +311,7 @@ export function stopService(): ServiceStatus {
 export function restartService(): ServiceStatus {
   requireDarwin();
   if (!existsSync(servicePlistPath())) {
-    throw new Error(`Service is not installed. Run \`jevonian\` first.`);
+    throw new Error(`Service is not installed. Run \`jevo\` first.`);
   }
   const status = serviceStatus();
   if (!status.loaded) return startService();
@@ -371,7 +371,7 @@ export function installedPlistHasPath(plistPath = servicePlistPath()): boolean {
 /**
  * Make sure the LaunchAgent exists, points at this CLI, and is running.
  *
- * Used by bare `jevonian` on macOS so a new install is persistently up without a
+ * Used by bare `jevo` on macOS so a new install is persistently up without a
  * separate install step. Avoids restarting when the job is already healthy with
  * the same ProgramArguments. PATH for Homebrew tunnel CLIs is applied at serve
  * start and baked into the plist whenever we do reinstall.

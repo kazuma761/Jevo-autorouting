@@ -26,7 +26,7 @@ export VON_CORS_ORIGINS=http://127.0.0.1:$PORT
 # Jevo's own config with the brain swapped for Von, one file per Jevo port so a test instance and
 # the real one never overwrite each other. Regenerated so it follows changes to the original.
 JPORT=${JEVO_PORT:-8787}
-export JEVONIAN_CONFIG=$D/config-$JPORT.json
+export JEVO_CONFIG=$D/config-$JPORT.json
 # dist needs Node >= 22.15 (node:zlib zstd); the nvm default here is v20.
 NODE=$(command -v /usr/local/bin/node || command -v node)
 write_config() {
@@ -38,7 +38,7 @@ write_config() {
     c.routing.brainPicksEffort = false;  // Von effort answers are erratic (routing-report.md)
     c.listen.port = Number(jport);
     fs.writeFileSync(out, JSON.stringify(c, null, 2) + "\n", { mode: 0o600 });
-  ' "${XDG_CONFIG_HOME:-$HOME/.config}/jevonian/config.json" "$JEVONIAN_CONFIG" "$PORT" "$JPORT"
+  ' "${XDG_CONFIG_HOME:-$HOME/.config}/jevo/config.json" "$JEVO_CONFIG" "$PORT" "$JPORT"
 }
 
 case "${1:-}" in
@@ -48,11 +48,11 @@ case "${1:-}" in
   # jevo-claude against the Jevo started above on the same JEVO_PORT.
   # The skill hook asks Von too (short recipe). Claude's tools can read VON_API_KEY; it only
   # unlocks the local Von, never a paid API.
-  claude) shift; [ -s "$JEVONIAN_CONFIG" ] || write_config
+  claude) shift; [ -s "$JEVO_CONFIG" ] || write_config
     curl -sf "http://127.0.0.1:$PORT/health" >/dev/null || { echo "Von is not running. Start it: $0 von" >&2; exit 1; }
     curl -s -o /dev/null "http://127.0.0.1:$JPORT/" || { echo "Jevo is not running. Start it: JEVO_PORT=$JPORT $0 jevo" >&2; exit 1; }
     export JEVO_SKILL_ROUTER_BASE_URL=http://127.0.0.1:$PORT
     cd "$HERE"
-    CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1 exec "$NODE" "$D/../dist/cli.mjs" launch claude --model jevonian/auto "$@" ;;
+    CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1 exec "$NODE" "$D/../dist/cli.mjs" launch claude --model jevo/auto "$@" ;;
   *) echo "usage: [JEVO_PORT=8788] $0 von|jevo|claude" >&2; exit 2 ;;
 esac

@@ -27,14 +27,14 @@ describe("the models Jevo advertises", () => {
   it("offers its own aliases, not the provider models behind them", () => {
     // A picker fed provider ids suggests those instead of the routing aliases: ChatGPT
     // Desktop listed `gpt-6-astra`, `deepseek-v4-1-flash` and `gemini-3-8-flash` where
-    // `jevonian/auto` was meant to appear.
+    // `jevo/auto` was meant to appear.
     const listed = ids(config());
     expect(listed).toEqual([
-      "jevonian/auto",
-      "jevonian/plan",
-      "jevonian/execute",
-      "jevonian/utility",
-      "jevonian/chat",
+      "jevo/auto",
+      "jevo/plan",
+      "jevo/execute",
+      "jevo/utility",
+      "jevo/chat",
     ]);
     expect(listed).not.toContain("gpt-6-astra");
     expect(listed).not.toContain("deepseek-v4-1-flash");
@@ -43,7 +43,7 @@ describe("the models Jevo advertises", () => {
   it("marks every row as offered by Jevo", () => {
     for (const model of modelsPayload(config())) {
       expect(model.object).toBe("model");
-      expect(model.owned_by).toBe("jevonian");
+      expect(model.owned_by).toBe("jevo");
     }
   });
 

@@ -164,7 +164,7 @@ export const BUILTIN_ROUTING_IDS = ["plan", "execute", "utility", "chat"] as con
 export type BuiltinRoutingId = (typeof BUILTIN_ROUTING_IDS)[number];
 
 /**
- * A routing category the brain (or an explicit `jevonian/<id>` request) can choose.
+ * A routing category the brain (or an explicit `jevo/<id>` request) can choose.
  * Built-ins keep stable ids; users may add custom entries with their own slug.
  */
 export interface RoutingEntry {
@@ -262,7 +262,7 @@ export function isBuiltinRoutingId(id: string): id is BuiltinRoutingId {
   return (BUILTIN_ROUTING_IDS as readonly string[]).includes(id);
 }
 
-/** A slug safe for `jevonian/<id>` aliases: lowercase letters, digits, hyphens. */
+/** A slug safe for `jevo/<id>` aliases: lowercase letters, digits, hyphens. */
 export function isRoutingId(value: string): boolean {
   return /^[a-z][a-z0-9-]{0,63}$/.test(value) && value !== "auto";
 }

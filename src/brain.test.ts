@@ -21,17 +21,17 @@ let previousCredentials: string | undefined;
 let dir = "";
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-brain-"));
-  previousCredentials = process.env.JEVONIAN_CREDENTIALS;
-  process.env.JEVONIAN_CREDENTIALS = join(dir, "credentials.json");
+  dir = mkdtempSync(join(tmpdir(), "jevo-brain-"));
+  previousCredentials = process.env.JEVO_CREDENTIALS;
+  process.env.JEVO_CREDENTIALS = join(dir, "credentials.json");
   previousKey = process.env.TYPESAFE_API_KEY;
   process.env.TYPESAFE_API_KEY = "test-key";
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  if (previousCredentials === undefined) delete process.env.JEVONIAN_CREDENTIALS;
-  else process.env.JEVONIAN_CREDENTIALS = previousCredentials;
+  if (previousCredentials === undefined) delete process.env.JEVO_CREDENTIALS;
+  else process.env.JEVO_CREDENTIALS = previousCredentials;
   if (previousKey === undefined) delete process.env.TYPESAFE_API_KEY;
   else process.env.TYPESAFE_API_KEY = previousKey;
   rmSync(dir, { recursive: true, force: true });
@@ -219,14 +219,14 @@ describe("askJev", () => {
   });
 
   it("returns undefined on upstream errors", async () => {
-    process.env.JEVONIAN_UPSTREAM_RETRIES = "0";
+    process.env.JEVO_UPSTREAM_RETRIES = "0";
     vi.stubGlobal("fetch", async () => new Response("nope", { status: 500 }));
     const verdict = await askJev({
       brain: { channel: "typesafe", timeoutMs: 1_000, minConfidence: 0.6 },
       state: {},
     });
     expect(verdict).toBeUndefined();
-    delete process.env.JEVONIAN_UPSTREAM_RETRIES;
+    delete process.env.JEVO_UPSTREAM_RETRIES;
   });
 
   it("posts to Cloudflare Workers AI with account id and an input wrapper", async () => {
@@ -285,7 +285,7 @@ describe("askJev", () => {
   });
 
   it("retries a brain 429 before giving up", async () => {
-    process.env.JEVONIAN_UPSTREAM_RETRIES = "1";
+    process.env.JEVO_UPSTREAM_RETRIES = "1";
     process.env.TYPESAFE_API_KEY = "test-key";
     let hits = 0;
     vi.stubGlobal("fetch", async () => {
@@ -308,7 +308,7 @@ describe("askJev", () => {
 
     expect(verdict?.model).toBe("execute");
     expect(hits).toBe(2);
-    delete process.env.JEVONIAN_UPSTREAM_RETRIES;
+    delete process.env.JEVO_UPSTREAM_RETRIES;
   });
 });
 

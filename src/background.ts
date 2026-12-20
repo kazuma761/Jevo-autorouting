@@ -13,7 +13,7 @@ import type { ServeEntry } from "./service";
  */
 
 export function backgroundPidPath(): string {
-  return process.env.JEVONIAN_PID_FILE || join(dataDir(), "serve.pid");
+  return process.env.JEVO_PID_FILE || join(dataDir(), "serve.pid");
 }
 
 export function isAlive(pid: number): boolean {
@@ -64,7 +64,7 @@ export function startBackground(entry: ServeEntry, extraArgs: string[] = []): Ba
       detached: true,
       stdio: ["ignore", log, log],
       windowsHide: true,
-      env: { ...process.env, JEVONIAN_NO_OPEN: "1", JEVONIAN_BACKGROUND: "1" },
+      env: { ...process.env, JEVO_NO_OPEN: "1", JEVO_BACKGROUND: "1" },
     });
     child.unref();
     if (!child.pid) throw new Error("Jevo could not start in the background.");
@@ -93,7 +93,7 @@ export function stopBackground(): boolean {
  * and `jevo stop` must find that one.
  */
 export function recordBackgroundPid(env: NodeJS.ProcessEnv = process.env): void {
-  if (env.JEVONIAN_BACKGROUND !== "1") return;
+  if (env.JEVO_BACKGROUND !== "1") return;
   try {
     mkdirSync(dirname(backgroundPidPath()), { recursive: true });
     writeFileSync(backgroundPidPath(), `${process.pid}\n`);

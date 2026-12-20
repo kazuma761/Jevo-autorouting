@@ -75,7 +75,7 @@ export function Layout() {
     : (pageNames[pathname] ?? "Overview");
   // Prefer the running process version from the API. Baked web assets can drift
   // ahead when the package on disk was updated without restarting the server.
-  const [version, setVersion] = useState(__JEVONIAN_VERSION__);
+  const [version, setVersion] = useState(__JEVO_VERSION__);
   useEffect(() => {
     void api
       .update()
@@ -94,7 +94,7 @@ export function Layout() {
             className="flex items-center gap-3 rounded-xl px-2 py-2.5 outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-2 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0"
           >
             <span className="relative flex size-8 shrink-0 overflow-hidden rounded-xl bg-background shadow-[0_0_0_1px_var(--sidebar-border)]">
-              <img src="/jevonian-logo.png" alt="" className="size-full object-cover" />
+              <img src="/jevo-logo.png" alt="" className="size-full object-cover" />
             </span>
             <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
               <span className="truncate text-base font-semibold tracking-tight">Jevo</span>

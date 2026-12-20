@@ -30,7 +30,7 @@ function config() {
   });
 }
 
-/** The same provider, reachable through `jevonian/auto`, which sends the turn via the brain. */
+/** The same provider, reachable through `jevo/auto`, which sends the turn via the brain. */
 function brainConfig() {
   return parseConfig({
     defaultProvider: "flaky",
@@ -104,20 +104,20 @@ function turnRecords() {
 }
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-retry-"));
+  dir = mkdtempSync(join(tmpdir(), "jevo-retry-"));
   for (const key of [
-    "JEVONIAN_DATA_DIR",
-    "JEVONIAN_LEDGER",
-    "JEVONIAN_UPSTREAM_RETRIES",
+    "JEVO_DATA_DIR",
+    "JEVO_LEDGER",
+    "JEVO_UPSTREAM_RETRIES",
     "TYPESAFE_API_KEY",
   ]) {
     saved[key] = process.env[key];
   }
-  process.env.JEVONIAN_DATA_DIR = dir;
-  process.env.JEVONIAN_LEDGER = join(dir, "ledger.jsonl");
+  process.env.JEVO_DATA_DIR = dir;
+  process.env.JEVO_LEDGER = join(dir, "ledger.jsonl");
   process.env.TYPESAFE_API_KEY = "test-key";
   // One retry keeps the suite fast; the budget itself is covered by retry.test.ts.
-  process.env.JEVONIAN_UPSTREAM_RETRIES = "1";
+  process.env.JEVO_UPSTREAM_RETRIES = "1";
   resetQuotaCache();
   resetLedgerCache();
 });
@@ -148,7 +148,7 @@ describe("upstream retry on transient failure", () => {
     expect(response.status).toBe(200);
     expect(await contentOf(response)).toBe("ok");
     // The client can see that the turn was recovered rather than served on the first try.
-    expect(response.headers.get("x-jevonian-retries")).toBe("1");
+    expect(response.headers.get("x-jevo-retries")).toBe("1");
     expect(hits).toBe(2);
 
     const records = turnRecords();
@@ -194,7 +194,7 @@ describe("upstream retry on transient failure", () => {
   });
 
   it("uses three attempts by default when no budget is configured", async () => {
-    delete process.env.JEVONIAN_UPSTREAM_RETRIES;
+    delete process.env.JEVO_UPSTREAM_RETRIES;
     let hits = 0;
     vi.stubGlobal("fetch", async () => {
       hits += 1;
@@ -225,7 +225,7 @@ describe("upstream retry on transient failure", () => {
     expect(hits).toBe(1);
     // A turn that never retried carries no retry field at all.
     expect(turnRecords()[0]?.retries).toBeUndefined();
-    expect(response.headers.get("x-jevonian-retries")).toBeNull();
+    expect(response.headers.get("x-jevo-retries")).toBeNull();
   });
 
   it("leaves a 429 to the quota-failover path instead of retrying the same host", async () => {
@@ -268,7 +268,7 @@ describe("upstream retry on transient failure", () => {
     });
 
     const app = createApp({ config: brainConfig() }, new SessionStore(60_000));
-    const response = await chatRequest(app, "jevonian/auto");
+    const response = await chatRequest(app, "jevo/auto");
 
     expect(response.status).toBe(200);
     expect(brainHits).toBe(2);

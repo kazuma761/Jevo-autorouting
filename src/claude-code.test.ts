@@ -17,40 +17,40 @@ import {
 } from "./claude-code";
 
 describe("Claude Code model routing", () => {
-  it("labels jevonian ids the way Desktop stand-ins do", () => {
-    expect(claudeCodeModelLabel("jevonian/auto")).toBe("Jevo Auto");
-    expect(claudeCodeModelLabel("jevonian/utility")).toBe("Jevo Utility");
+  it("labels jevo ids the way Desktop stand-ins do", () => {
+    expect(claudeCodeModelLabel("jevo/auto")).toBe("Jevo Auto");
+    expect(claudeCodeModelLabel("jevo/utility")).toBe("Jevo Utility");
   });
 
   it("uses utility for haiku when offered, otherwise the primary", () => {
-    expect(resolveClaudeCodeModels(["jevonian/auto", "jevonian/utility"])).toEqual({
-      primary: "jevonian/auto",
-      fast: "jevonian/utility",
+    expect(resolveClaudeCodeModels(["jevo/auto", "jevo/utility"])).toEqual({
+      primary: "jevo/auto",
+      fast: "jevo/utility",
     });
-    expect(resolveClaudeCodeModels(["jevonian/auto"])).toEqual({
-      primary: "jevonian/auto",
-      fast: "jevonian/auto",
+    expect(resolveClaudeCodeModels(["jevo/auto"])).toEqual({
+      primary: "jevo/auto",
+      fast: "jevo/auto",
     });
-    expect(resolveClaudeCodeModels(["jevonian/auto"], "jevonian/plan")).toEqual({
-      primary: "jevonian/plan",
-      fast: "jevonian/plan",
+    expect(resolveClaudeCodeModels(["jevo/auto"], "jevo/plan")).toEqual({
+      primary: "jevo/plan",
+      fast: "jevo/plan",
     });
   });
 
   it("builds Ollama-style env with Jevo picker labels", () => {
     const env = claudeCodeEnv({
       port: 8787,
-      models: ["jevonian/auto", "jevonian/utility"],
+      models: ["jevo/auto", "jevo/utility"],
     });
     expect(env.ANTHROPIC_BASE_URL).toBe("http://127.0.0.1:8787");
-    expect(env.ANTHROPIC_AUTH_TOKEN).toBe("jevonian-local");
+    expect(env.ANTHROPIC_AUTH_TOKEN).toBe("jevo-local");
     expect(env.ANTHROPIC_API_KEY).toBe("");
-    expect(env.ANTHROPIC_DEFAULT_OPUS_MODEL).toBe("jevonian/auto");
-    expect(env.ANTHROPIC_DEFAULT_SONNET_MODEL).toBe("jevonian/auto");
-    expect(env.ANTHROPIC_DEFAULT_HAIKU_MODEL).toBe("jevonian/utility");
-    expect(env.CLAUDE_CODE_SUBAGENT_MODEL).toBe("jevonian/auto");
+    expect(env.ANTHROPIC_DEFAULT_OPUS_MODEL).toBe("jevo/auto");
+    expect(env.ANTHROPIC_DEFAULT_SONNET_MODEL).toBe("jevo/auto");
+    expect(env.ANTHROPIC_DEFAULT_HAIKU_MODEL).toBe("jevo/utility");
+    expect(env.CLAUDE_CODE_SUBAGENT_MODEL).toBe("jevo/auto");
     expect(env.ANTHROPIC_DEFAULT_SONNET_MODEL_NAME).toBe("Jevo Auto");
-    expect(env.ANTHROPIC_CUSTOM_MODEL_OPTION).toBe("jevonian/auto");
+    expect(env.ANTHROPIC_CUSTOM_MODEL_OPTION).toBe("jevo/auto");
     expect(env.ANTHROPIC_CUSTOM_MODEL_OPTION_NAME).toBe("Jevo Auto");
   });
 });
@@ -63,7 +63,7 @@ describe("Claude Code settings connect", () => {
     mkdirSync(join(home, ".claude"), { recursive: true });
     vi.stubEnv("HOME", home);
     vi.stubEnv("USERPROFILE", home);
-    vi.stubEnv("JEVONIAN_DATA_DIR", join(home, "data"));
+    vi.stubEnv("JEVO_DATA_DIR", join(home, "data"));
     // Ignore a real CLAUDE_CONFIG_DIR from the developer machine.
     vi.stubEnv("CLAUDE_CONFIG_DIR", join(home, ".claude"));
   });
@@ -79,7 +79,7 @@ describe("Claude Code settings connect", () => {
       claudeCodeSettingsPath(),
       JSON.stringify({ env: { ANTHROPIC_BASE_URL: "http://127.0.0.1:8789/w/claude" } }),
     );
-    const env = claudeCodeEnv({ port: 8787, models: ["jevonian/auto"] });
+    const env = claudeCodeEnv({ port: 8787, models: ["jevo/auto"] });
     const args = launchSettingsArgs({ ...env, ENABLE_TOOL_SEARCH: "true" }, home);
     expect(args[0]).toBe("--settings");
     const written = JSON.parse(args[1]!) as {
@@ -87,17 +87,17 @@ describe("Claude Code settings connect", () => {
       statusLine?: unknown;
     };
     expect(written.env.ANTHROPIC_BASE_URL).toBe("http://127.0.0.1:8787");
-    expect(written.env.ANTHROPIC_AUTH_TOKEN).toBe("jevonian-local");
+    expect(written.env.ANTHROPIC_AUTH_TOKEN).toBe("jevo-local");
     expect(written.env.ENABLE_TOOL_SEARCH).toBe("true");
   });
 
   it("drops the desktop app's entrypoint so the launch signs in with Jevo's token", () => {
     const env = launchEnv(
       { PATH: "/bin", CLAUDE_CODE_ENTRYPOINT: "claude-desktop" },
-      claudeCodeEnv({ port: 8787, models: ["jevonian/auto"] }),
+      claudeCodeEnv({ port: 8787, models: ["jevo/auto"] }),
     );
     expect(env.CLAUDE_CODE_ENTRYPOINT).toBeUndefined();
-    expect(env.ANTHROPIC_AUTH_TOKEN).toBe("jevonian-local");
+    expect(env.ANTHROPIC_AUTH_TOKEN).toBe("jevo-local");
     expect(env.PATH).toBe("/bin");
   });
 
@@ -137,7 +137,7 @@ describe("Claude Code settings connect", () => {
       `${JSON.stringify({ env: { API_TIMEOUT_MS: "1200000", KEEP_ME: "yes" }, theme: "dark" }, null, 2)}\n`,
     );
 
-    const applied = applyClaudeCode({ port: 8787, models: ["jevonian/auto", "jevonian/utility"] });
+    const applied = applyClaudeCode({ port: 8787, models: ["jevo/auto", "jevo/utility"] });
     expect(applied.status.status).toBe("connected");
     expect(applied.status.baseUrl).toBe("http://127.0.0.1:8787");
 
@@ -149,7 +149,7 @@ describe("Claude Code settings connect", () => {
     expect(connected.env.KEEP_ME).toBe("yes");
     expect(connected.env.API_TIMEOUT_MS).toBe("1200000");
     expect(connected.env.ANTHROPIC_BASE_URL).toBe("http://127.0.0.1:8787");
-    expect(connected.env.ANTHROPIC_DEFAULT_HAIKU_MODEL).toBe("jevonian/utility");
+    expect(connected.env.ANTHROPIC_DEFAULT_HAIKU_MODEL).toBe("jevo/utility");
     expect(connected.env.ANTHROPIC_CUSTOM_MODEL_OPTION_NAME).toBe("Jevo Auto");
 
     restoreClaudeCode();
@@ -164,7 +164,7 @@ describe("Claude Code settings connect", () => {
   });
 
   it("creates settings.json when absent and removes it on restore", () => {
-    applyClaudeCode({ port: 9090, models: ["jevonian/auto"] });
+    applyClaudeCode({ port: 9090, models: ["jevo/auto"] });
     const path = claudeCodeSettingsPath();
     const written = JSON.parse(readFileSync(path, "utf8")) as { env: Record<string, string> };
     expect(written.env.ANTHROPIC_BASE_URL).toBe("http://127.0.0.1:9090");

@@ -48,14 +48,14 @@ describe("configuredRetries", () => {
   });
 
   it("reads an explicit budget, including zero", () => {
-    expect(configuredRetries({ JEVONIAN_UPSTREAM_RETRIES: "1" })).toBe(1);
-    expect(configuredRetries({ JEVONIAN_UPSTREAM_RETRIES: "0" })).toBe(0);
+    expect(configuredRetries({ JEVO_UPSTREAM_RETRIES: "1" })).toBe(1);
+    expect(configuredRetries({ JEVO_UPSTREAM_RETRIES: "0" })).toBe(0);
   });
 
   it("falls back rather than disabling retries on a typo, and caps the budget", () => {
-    expect(configuredRetries({ JEVONIAN_UPSTREAM_RETRIES: "lots" })).toBe(2);
-    expect(configuredRetries({ JEVONIAN_UPSTREAM_RETRIES: "-3" })).toBe(2);
-    expect(configuredRetries({ JEVONIAN_UPSTREAM_RETRIES: "99" })).toBe(5);
+    expect(configuredRetries({ JEVO_UPSTREAM_RETRIES: "lots" })).toBe(2);
+    expect(configuredRetries({ JEVO_UPSTREAM_RETRIES: "-3" })).toBe(2);
+    expect(configuredRetries({ JEVO_UPSTREAM_RETRIES: "99" })).toBe(5);
   });
 });
 

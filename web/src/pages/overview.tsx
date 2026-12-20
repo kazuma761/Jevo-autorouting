@@ -201,7 +201,7 @@ export function OverviewPage() {
     `curl ${base}/chat/completions \\
   -H "authorization: Bearer <key>" \\
   -H "content-type: application/json" \\
-  -d '{"model":"jevonian/auto","messages":[{"role":"user","content":"hi"}]}'`;
+  -d '{"model":"jevo/auto","messages":[{"role":"user","content":"hi"}]}'`;
 
   const apiSpendHint =
     stats.apiUsd > 0
@@ -365,12 +365,12 @@ export function OverviewPage() {
             </summary>
             <div className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground">
               <p>
-                <code>jevonian/auto</code> is recommended: Jevo picks a model per conversation phase
+                <code>jevo/auto</code> is recommended: Jevo picks a model per conversation phase
                 and sticks to it while the prompt cache stays warm.
               </p>
               <p>
-                <code>jevonian/plan</code>, <code>jevonian/execute</code>,{" "}
-                <code>jevonian/utility</code>, and <code>jevonian/chat</code> force a single tier. A
+                <code>jevo/plan</code>, <code>jevo/execute</code>,{" "}
+                <code>jevo/utility</code>, and <code>jevo/chat</code> force a single tier. A
                 real model id (for example <code>claude-sonnet-4</code>) is passed through
                 untouched, so provider-native ids keep working.
               </p>

@@ -31,12 +31,12 @@ describe("OpenCode Responses passthrough", () => {
   const saved: Record<string, string | undefined> = {};
 
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "jevonian-wire-"));
-    for (const key of ["JEVONIAN_DATA_DIR", "JEVONIAN_LEDGER"]) {
+    dir = mkdtempSync(join(tmpdir(), "jevo-wire-"));
+    for (const key of ["JEVO_DATA_DIR", "JEVO_LEDGER"]) {
       saved[key] = process.env[key];
     }
-    process.env.JEVONIAN_DATA_DIR = dir;
-    process.env.JEVONIAN_LEDGER = join(dir, "ledger.jsonl");
+    process.env.JEVO_DATA_DIR = dir;
+    process.env.JEVO_LEDGER = join(dir, "ledger.jsonl");
   });
 
   afterEach(() => {

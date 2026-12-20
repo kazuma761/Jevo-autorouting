@@ -17,7 +17,7 @@ describe("skillroute", () => {
     root = realpathSync(mkdtempSync(join(tmpdir(), "jevo-skillroute-")));
     mkdirSync(join(root, "jevo", "dist"), { recursive: true });
     writeFileSync(join(root, "jevo", "dist", "cli.mjs"), "");
-    vi.stubEnv("JEVONIAN_DATA_DIR", join(root, "data"));
+    vi.stubEnv("JEVO_DATA_DIR", join(root, "data"));
   });
 
   afterEach(() => {

@@ -86,10 +86,10 @@ cat > "$TMP/config.json" <<JSON
 }
 JSON
 
-export JEVONIAN_CONFIG="$TMP/config.json"
-export JEVONIAN_LEDGER="$TMP/ledger.jsonl"
-export JEVONIAN_DATA_DIR="$TMP/data"
-export JEVONIAN_CREDENTIALS="$TMP/credentials.json"
+export JEVO_CONFIG="$TMP/config.json"
+export JEVO_LEDGER="$TMP/ledger.jsonl"
+export JEVO_DATA_DIR="$TMP/data"
+export JEVO_CREDENTIALS="$TMP/credentials.json"
 
 node "$ROOT/scripts/mock-upstream.mjs" > "$TMP/mock.log" 2>&1 &
 MOCK_PID=$!
@@ -116,45 +116,45 @@ echo "routing..."
 curl -s -D "$TMP/h1" -o /dev/null "http://127.0.0.1:$PORT/v1/chat/completions" \
   -H 'content-type: application/json' -H 'x-session-id: smoke-1' \
   -d '{"model":"auto","messages":[{"role":"user","content":"design a cache layer"}]}'
-check_headers "$TMP/h1" "x-jevonian-phase: plan" "new session routes to plan"
-check_headers "$TMP/h1" "x-jevonian-model: claude-fable-5-1" "brain picks the frontier model to start"
-check_headers "$TMP/h1" "x-jevonian-brain: jev" "brain is reported as the decider"
+check_headers "$TMP/h1" "x-jevo-phase: plan" "new session routes to plan"
+check_headers "$TMP/h1" "x-jevo-model: claude-fable-5-1" "brain picks the frontier model to start"
+check_headers "$TMP/h1" "x-jevo-brain: jev" "brain is reported as the decider"
 
 curl -s -D "$TMP/h2" -o /dev/null "http://127.0.0.1:$PORT/v1/chat/completions" \
   -H 'content-type: application/json' -H 'x-session-id: smoke-1' \
   -d '{"model":"auto","messages":[{"role":"user","content":"design a cache layer"},{"role":"assistant","content":"","tool_calls":[{"id":"1","type":"function","function":{"name":"edit","arguments":"{}"}}]},{"role":"tool","tool_call_id":"1","content":"wrote 3 lines"}]}'
-check_headers "$TMP/h2" "x-jevonian-phase: execute" "first tool result switches to execute"
-check_headers "$TMP/h2" "x-jevonian-model: deepseek-v4.1-flash" "brain drops to the cheap model"
+check_headers "$TMP/h2" "x-jevo-phase: execute" "first tool result switches to execute"
+check_headers "$TMP/h2" "x-jevo-model: deepseek-v4.1-flash" "brain drops to the cheap model"
 
 curl -s -D "$TMP/h3" -o /dev/null "http://127.0.0.1:$PORT/v1/chat/completions" \
   -H 'content-type: application/json' -H 'x-session-id: smoke-1' \
   -d '{"model":"auto","messages":[{"role":"user","content":"design a cache layer"},{"role":"assistant","content":"","tool_calls":[{"id":"1","type":"function","function":{"name":"edit","arguments":"{}"}}]},{"role":"tool","tool_call_id":"1","content":"Error: tests failed"},{"role":"tool","tool_call_id":"2","content":"FAIL src/a.test.ts"}]}'
-check_headers "$TMP/h3" "x-jevonian-reason: brain:plan" "brain reason names the chosen routing"
-check_headers "$TMP/h3" "x-jevonian-model: claude-fable-5-1" "repeated failures bring the frontier model back"
+check_headers "$TMP/h3" "x-jevo-reason: brain:plan" "brain reason names the chosen routing"
+check_headers "$TMP/h3" "x-jevo-model: claude-fable-5-1" "repeated failures bring the frontier model back"
 
 echo "chat tier..."
 curl -s -D "$TMP/h7" -o /dev/null "http://127.0.0.1:$PORT/v1/chat/completions" \
   -H 'content-type: application/json' -H 'x-session-id: smoke-chat' \
-  -d '{"model":"jevonian/auto","messages":[{"role":"user","content":"hi"}]}'
-check_headers "$TMP/h7" "x-jevonian-brain: jev" "greeting still consults the brain"
-check_headers "$TMP/h7" "x-jevonian-model: claude-fable-5-1" "brain answers with a listed candidate"
+  -d '{"model":"jevo/auto","messages":[{"role":"user","content":"hi"}]}'
+check_headers "$TMP/h7" "x-jevo-brain: jev" "greeting still consults the brain"
+check_headers "$TMP/h7" "x-jevo-model: claude-fable-5-1" "brain answers with a listed candidate"
 
 curl -s -D "$TMP/h8" -o /dev/null "http://127.0.0.1:$PORT/v1/chat/completions" \
   -H 'content-type: application/json' -H 'x-session-id: smoke-cursor' \
-  -d '{"model":"jevonian/auto","messages":[{"role":"user","content":"<user_info>\nOS Version: darwin\nWorkspace: /tmp\n</user_info>"},{"role":"assistant","content":"ok"},{"role":"user","content":"<user_query>hi</user_query>"}]}'
-check_headers "$TMP/h8" "x-jevonian-model: claude-fable-5-1" "cursor-wrapped request still routes"
+  -d '{"model":"jevo/auto","messages":[{"role":"user","content":"<user_info>\nOS Version: darwin\nWorkspace: /tmp\n</user_info>"},{"role":"assistant","content":"ok"},{"role":"user","content":"<user_query>hi</user_query>"}]}'
+check_headers "$TMP/h8" "x-jevo-model: claude-fable-5-1" "cursor-wrapped request still routes"
 
 echo "streaming..."
 stream="$(curl -sN "http://127.0.0.1:$PORT/v1/chat/completions" \
   -H 'content-type: application/json' \
-  -d '{"model":"jevonian/auto","stream":true,"messages":[{"role":"user","content":"hi"}]}')"
+  -d '{"model":"jevo/auto","stream":true,"messages":[{"role":"user","content":"hi"}]}')"
 if printf '%s' "$stream" | grep -q "\[DONE\]"; then pass "streaming passthrough"; else fail "streaming passthrough"; fi
 
 echo "anthropic..."
 curl -s -D "$TMP/h4" -o /dev/null "http://127.0.0.1:$PORT/v1/messages" \
   -H 'content-type: application/json' -H 'x-session-id: smoke-2' \
   -d '{"model":"auto","messages":[{"role":"user","content":"discuss architecture"}]}'
-check_headers "$TMP/h4" "x-jevonian-phase: plan" "anthropic endpoint routes"
+check_headers "$TMP/h4" "x-jevo-phase: plan" "anthropic endpoint routes"
 
 echo "dual wire..."
 curl -s -o "$TMP/r8" "http://127.0.0.1:$PORT/v1/chat/completions" \
@@ -192,7 +192,7 @@ echo "responses passthrough..."
 curl -s -D "$TMP/h6" -o "$TMP/r6" "http://127.0.0.1:$PORT/v1/responses" \
   -H 'content-type: application/json' \
   -d '{"model":"gpt-5.6-codex","input":"hi","stream":true}'
-check_headers "$TMP/h6" "x-jevonian-model: gpt-5.6-codex" "responses pinned model"
+check_headers "$TMP/h6" "x-jevo-model: gpt-5.6-codex" "responses pinned model"
 if grep -q "response.completed" "$TMP/r6"; then pass "responses stream passed through"; else fail "responses stream passed through"; fi
 
 echo "responses translation..."
@@ -275,13 +275,13 @@ if curl -s -X POST "http://127.0.0.1:$PORT/api/brain/test" -H 'content-type: app
   -d '{"channel":"custom","baseUrl":"http://127.0.0.1:'"$MOCK_PORT"'/v1/systemone","model":"jev-latest","apiKey":"test"}' | grep -q '"ok":true'; then pass "brain test"; else fail "brain test"; fi
 curl -s -X PUT "http://127.0.0.1:$PORT/api/routing" -H 'content-type: application/json' \
   -d '{"mode":"auto","tiers":{"plan":["claude-fable-5-1"],"execute":["deepseek-v4.1-flash"],"utility":["deepseek-v4.1-flash"]}}' > /dev/null
-if grep -q '"channel": *"custom"' "$JEVONIAN_CONFIG"; then pass "routing save keeps the brain"; else fail "routing save keeps the brain"; fi
+if grep -q '"channel": *"custom"' "$JEVO_CONFIG"; then pass "routing save keeps the brain"; else fail "routing save keeps the brain"; fi
 curl -s -D "$TMP/h5" -o /dev/null "http://127.0.0.1:$PORT/v1/chat/completions" \
   -H "authorization: Bearer $key" -H 'content-type: application/json' \
   -d '{"model":"auto","messages":[{"role":"user","content":"jev check"}]}'
-check_headers "$TMP/h5" "x-jevonian-brain: jev" "brain fallback consulted"
-check_headers "$TMP/h5" "x-jevonian-brain-channel: custom" "brain channel reported"
-check_headers "$TMP/h5" "x-jevonian-model: claude-fable-5-1" "brain chose a listed candidate"
+check_headers "$TMP/h5" "x-jevo-brain: jev" "brain fallback consulted"
+check_headers "$TMP/h5" "x-jevo-brain-channel: custom" "brain channel reported"
+check_headers "$TMP/h5" "x-jevo-model: claude-fable-5-1" "brain chose a listed candidate"
 if grep -q '"status":502' "$TMP/ledger.jsonl"; then pass "failed brain call recorded"; else fail "failed brain call recorded"; fi
 sleep 0.3
 if grep -q '"kind":"brain"' "$TMP/ledger.jsonl"; then pass "brain usage recorded"; else fail "brain usage recorded"; fi

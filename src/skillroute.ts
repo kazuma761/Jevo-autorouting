@@ -1,5 +1,5 @@
 /**
- * `jevonian skillroute`: the UserPromptSubmit (and post-compaction SessionStart) hook that
+ * `jevo skillroute`: the UserPromptSubmit (and post-compaction SessionStart) hook that
  * `launch claude` installs for its session. It runs jev-skill-router
  * (https://github.com/shimo4228/jev-skill-router), which asks Jev which installed skill fits
  * the prompt and loads that skill's SKILL.md into the turn, once per session (see

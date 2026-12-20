@@ -22,13 +22,13 @@ let dir = "";
 let previous: Record<string, string | undefined> = {};
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-devin-routing-"));
-  const keys = ["JEVONIAN_DATA_DIR", "JEVONIAN_LEDGER", "JEVONIAN_DEVIN_CREDENTIALS"];
+  dir = mkdtempSync(join(tmpdir(), "jevo-devin-routing-"));
+  const keys = ["JEVO_DATA_DIR", "JEVO_LEDGER", "JEVO_DEVIN_CREDENTIALS"];
   previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
-  process.env.JEVONIAN_DATA_DIR = dir;
-  process.env.JEVONIAN_LEDGER = join(dir, "ledger.jsonl");
-  process.env.JEVONIAN_DEVIN_CREDENTIALS = join(dir, "credentials.toml");
-  writeFileSync(process.env.JEVONIAN_DEVIN_CREDENTIALS, 'windsurf_api_key = "test-devin-token"\n');
+  process.env.JEVO_DATA_DIR = dir;
+  process.env.JEVO_LEDGER = join(dir, "ledger.jsonl");
+  process.env.JEVO_DEVIN_CREDENTIALS = join(dir, "credentials.toml");
+  writeFileSync(process.env.JEVO_DEVIN_CREDENTIALS, 'windsurf_api_key = "test-devin-token"\n');
   invalidateOAuthToken("devin");
   resetQuotaCache();
   resetDevinModelMeta();
@@ -134,8 +134,8 @@ async function request(path: string, body: Record<string, unknown>, cfg = config
   const app = createApp({ config: cfg }, new SessionStore(60_000));
   return app.request(path, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-jevonian-session": "stable-session" },
-    body: JSON.stringify({ model: "jevonian/chat", ...body }),
+    headers: { "content-type": "application/json", "x-jevo-session": "stable-session" },
+    body: JSON.stringify({ model: "jevo/chat", ...body }),
   });
 }
 
@@ -558,8 +558,8 @@ describe("Devin subscription forwarding", () => {
       config(true),
     );
     expect(response.status).toBe(200);
-    expect(response.headers.get("x-jevonian-provider")).toBe("backup");
-    expect(response.headers.get("x-jevonian-reason")).toContain("quota-failover");
+    expect(response.headers.get("x-jevo-provider")).toBe("backup");
+    expect(response.headers.get("x-jevo-reason")).toContain("quota-failover");
     expect(devinHits).toBe(1);
     expect(backupHits).toBe(1);
     expect(headerQuotas()["devin-subscription"]?.windows[0]).toMatchObject({
@@ -606,7 +606,7 @@ describe("Devin subscription forwarding", () => {
   });
 
   it("retries a 401 with a freshly resolved token and rebuilt Connect body", async () => {
-    const credential = process.env.JEVONIAN_DEVIN_CREDENTIALS as string;
+    const credential = process.env.JEVO_DEVIN_CREDENTIALS as string;
     let attempts = 0;
     vi.stubGlobal("fetch", async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       const url = input instanceof Request ? input.url : input instanceof URL ? input.href : input;

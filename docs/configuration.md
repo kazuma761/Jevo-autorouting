@@ -1,6 +1,6 @@
 # Configuration
 
-Config lives at `~/.config/jevonian/config.json`. Everything in it is editable from the dashboard; the file is the source of truth.
+Config lives at `~/.config/jevo/config.json`. Everything in it is editable from the dashboard; the file is the source of truth.
 
 ```json
 {
@@ -97,7 +97,7 @@ routing as a last resort, but never a cheap one (`execute`, `utility`, …).
 | `providers[].syncModels`    | OAuth on / API off | Explicit `true`/`false` overrides. Absent → only Codex, Claude Code, Antigravity, Devin sync |
 | `providers[].excludeModels` | —                  | Ids discovery must not re-add; a dashboard/CLI removal is recorded here                      |
 
-Trigger a pass immediately with `jevonian models --sync`, the Providers page **Sync now** button, or
+Trigger a pass immediately with `jevo models --sync`, the Providers page **Sync now** button, or
 `POST /api/model-sync/run`. ChatGPT subscription discovery reads `~/.codex/models_cache.json`
 (run `codex` once if that cache is missing).
 
@@ -105,38 +105,38 @@ Trigger a pass immediately with `jevonian models --sync`, the Providers page **S
 
 | Variable                        | Overrides                                                                         |
 | ------------------------------- | --------------------------------------------------------------------------------- |
-| `JEVONIAN_CONFIG`               | config path                                                                       |
-| `JEVONIAN_CREDENTIALS`          | credentials path                                                                  |
-| `JEVONIAN_DATA_DIR`             | data directory (ledger, catalog, pricing, quota)                                  |
-| `JEVONIAN_LEDGER`               | ledger path                                                                       |
-| `JEVONIAN_MODEL_SYNC_STATE`     | last model-discovery sync status                                                  |
-| `JEVONIAN_UPDATE_STATE`         | update-check cache path                                                           |
-| `JEVONIAN_INSTALL_CHANNEL`      | force `npm`, `pnpm`, `source`, or `unknown` for update handling                   |
-| `JEVONIAN_NPM_REGISTRY`         | package metadata URL used by update checks                                        |
-| `JEVONIAN_CAPTURE_BODIES`       | set to `0` to stop storing request/brain payloads                                 |
-| `JEVONIAN_NO_OPEN`              | set to `1` to skip launching the browser                                          |
-| `JEVONIAN_UPSTREAM_RETRIES`     | retries after a transient upstream failure (default `2`, `0` disables, max `5`)   |
-| `JEVONIAN_SYSTEM_PROXY`         | set to `off` to ignore the macOS system proxy                                     |
-| `JEVONIAN_CLAUDE_CREDENTIALS`   | Claude Code credentials file (disables the keychain fallback)                     |
-| `JEVONIAN_CODEX_AUTH`           | Codex `auth.json` path                                                            |
-| `JEVONIAN_CODEX_USAGE_URL`      | Codex usage endpoint                                                              |
-| `JEVONIAN_ANTIGRAVITY_TOKEN`    | Antigravity credential file (keyring payload JSON or `go-keyring-base64:` string) |
-| `JEVONIAN_ANTIGRAVITY_PROJECT`  | Cloud Code Assist project id                                                      |
-| `JEVONIAN_DEVIN_CREDENTIALS`    | Devin CLI `credentials.toml` path                                                 |
-| `JEVONIAN_DEVIN_CLIENT_VERSION` | Devin client version reported on the Connect-RPC wire                             |
+| `JEVO_CONFIG`               | config path                                                                       |
+| `JEVO_CREDENTIALS`          | credentials path                                                                  |
+| `JEVO_DATA_DIR`             | data directory (ledger, catalog, pricing, quota)                                  |
+| `JEVO_LEDGER`               | ledger path                                                                       |
+| `JEVO_MODEL_SYNC_STATE`     | last model-discovery sync status                                                  |
+| `JEVO_UPDATE_STATE`         | update-check cache path                                                           |
+| `JEVO_INSTALL_CHANNEL`      | force `npm`, `pnpm`, `source`, or `unknown` for update handling                   |
+| `JEVO_NPM_REGISTRY`         | package metadata URL used by update checks                                        |
+| `JEVO_CAPTURE_BODIES`       | set to `0` to stop storing request/brain payloads                                 |
+| `JEVO_NO_OPEN`              | set to `1` to skip launching the browser                                          |
+| `JEVO_UPSTREAM_RETRIES`     | retries after a transient upstream failure (default `2`, `0` disables, max `5`)   |
+| `JEVO_SYSTEM_PROXY`         | set to `off` to ignore the macOS system proxy                                     |
+| `JEVO_CLAUDE_CREDENTIALS`   | Claude Code credentials file (disables the keychain fallback)                     |
+| `JEVO_CODEX_AUTH`           | Codex `auth.json` path                                                            |
+| `JEVO_CODEX_USAGE_URL`      | Codex usage endpoint                                                              |
+| `JEVO_ANTIGRAVITY_TOKEN`    | Antigravity credential file (keyring payload JSON or `go-keyring-base64:` string) |
+| `JEVO_ANTIGRAVITY_PROJECT`  | Cloud Code Assist project id                                                      |
+| `JEVO_DEVIN_CREDENTIALS`    | Devin CLI `credentials.toml` path                                                 |
+| `JEVO_DEVIN_CLIENT_VERSION` | Devin client version reported on the Connect-RPC wire                             |
 
 ## Data locations
 
 | Path                                       | Contents                                                                   |
 | ------------------------------------------ | -------------------------------------------------------------------------- |
-| `~/.config/jevonian/config.json`           | routing, providers, tiers, brains                                          |
-| `~/.config/jevonian/credentials.json`      | provider and brain keys (`0600`)                                           |
-| `~/.local/share/jevonian/ledger.jsonl`     | append-only request and brain-call ledger                                  |
-| `~/.local/share/jevonian/keys.json`        | Jevo API keys (`sk-jev-…`), hashed                                         |
-| `~/.local/share/jevonian/pricing.json`     | models.dev price snapshot (refreshed every 12h, or via `jevonian refresh`) |
-| `~/.local/share/jevonian/leaderboard.json` | models.dev unified-model benchmark snapshot (`models.json`; 12h TTL)       |
-| `~/.local/share/jevonian/model-sync.json`  | last provider model-discovery pass (added ids, errors, opt-outs)           |
+| `~/.config/jevo/config.json`           | routing, providers, tiers, brains                                          |
+| `~/.config/jevo/credentials.json`      | provider and brain keys (`0600`)                                           |
+| `~/.local/share/jevo/ledger.jsonl`     | append-only request and brain-call ledger                                  |
+| `~/.local/share/jevo/keys.json`        | Jevo API keys (`sk-jev-…`), hashed                                         |
+| `~/.local/share/jevo/pricing.json`     | models.dev price snapshot (refreshed every 12h, or via `jevo refresh`) |
+| `~/.local/share/jevo/leaderboard.json` | models.dev unified-model benchmark snapshot (`models.json`; 12h TTL)       |
+| `~/.local/share/jevo/model-sync.json`  | last provider model-discovery pass (added ids, errors, opt-outs)           |
 
-| `~/.local/share/jevonian/quota.json` | quota windows captured from headers and endpoints |
-| `~/.local/share/jevonian/bodies/` | captured request/brain payloads (`0600`, newest 1000) |
-| `~/.local/share/jevonian/clients/` | pre-Jevo client state, for **Restore** |
+| `~/.local/share/jevo/quota.json` | quota windows captured from headers and endpoints |
+| `~/.local/share/jevo/bodies/` | captured request/brain payloads (`0600`, newest 1000) |
+| `~/.local/share/jevo/clients/` | pre-Jevo client state, for **Restore** |
