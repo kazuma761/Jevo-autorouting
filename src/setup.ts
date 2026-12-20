@@ -312,7 +312,7 @@ export async function setupCommand(flags: Record<string, string>): Promise<void>
 
   console.log("\nNext:");
   if (saved.providers.length === 0) {
-    console.log(`  1. Add a model provider (your Anthropic key or Claude login) at ${url}providers`);
+    console.log(`  • Add a model provider (your Anthropic key or Claude login) at ${url}providers`);
   }
   if (mode === "online" && !hasJevKey) {
     console.log(`  • Add your TypeSafe key under Providers → Routing brain at ${url}providers`);
