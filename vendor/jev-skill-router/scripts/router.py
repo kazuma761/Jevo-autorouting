@@ -450,6 +450,7 @@ def loaded_skill_block(name: str, path: str, body: str) -> str:
 #: first and one Von choice settles the rest among a keyword shortlist. Measured 2026-10-19 in
 #: Jevo's .unlazy/von/team/skill-report.md.
 SHORT_MENU = 5
+NAME_WEIGHT = 2.0
 SHORT_INSTRUCTIONS = "Which skill, if any, should be loaded for this request?"
 SHORT_NONE = "No skill is needed; answer directly"
 
@@ -489,10 +490,17 @@ def suggest_short(
         for stem in stems:
             df[stem] = df.get(stem, 0) + 1
     asked = _stems(request)
+    said = {word[:5] for word in _words(request).split()}
     score = {
         name: sum(math.log(1 + len(docs) / df[stem]) for stem in asked & stems)
         for name, stems in docs.items()
     }
+    # A word of the skill's own name ("pr", "video", "creator" for "create") says more than one
+    # in a long description, and short names count too.
+    for skill in roster:
+        own = {word[:5] for word in _words(skill.name.split(":")[-1]).split()}
+        for stem in own & said:
+            score[skill.name] += NAME_WEIGHT * math.log(1 + len(docs) / df.get(stem, 1))
     menu = sorted(roster, key=lambda skill: -score[skill.name])[:SHORT_MENU]
     result.shortlist = [skill.name for skill in menu]
     criteria = {skill.name: skill.description for skill in menu}
