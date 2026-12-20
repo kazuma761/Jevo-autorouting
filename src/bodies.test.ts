@@ -11,17 +11,17 @@ let previousData: string | undefined;
 let previousCapture: string | undefined;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-bodies-"));
-  previousData = process.env.JEVONIAN_DATA_DIR;
-  previousCapture = process.env.JEVONIAN_CAPTURE_BODIES;
-  process.env.JEVONIAN_DATA_DIR = dir;
+  dir = mkdtempSync(join(tmpdir(), "jevo-bodies-"));
+  previousData = process.env.JEVO_DATA_DIR;
+  previousCapture = process.env.JEVO_CAPTURE_BODIES;
+  process.env.JEVO_DATA_DIR = dir;
 });
 
 afterEach(() => {
-  if (previousData === undefined) delete process.env.JEVONIAN_DATA_DIR;
-  else process.env.JEVONIAN_DATA_DIR = previousData;
-  if (previousCapture === undefined) delete process.env.JEVONIAN_CAPTURE_BODIES;
-  else process.env.JEVONIAN_CAPTURE_BODIES = previousCapture;
+  if (previousData === undefined) delete process.env.JEVO_DATA_DIR;
+  else process.env.JEVO_DATA_DIR = previousData;
+  if (previousCapture === undefined) delete process.env.JEVO_CAPTURE_BODIES;
+  else process.env.JEVO_CAPTURE_BODIES = previousCapture;
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -44,7 +44,7 @@ describe("bodies", () => {
   });
 
   it("honors the capture toggle", () => {
-    process.env.JEVONIAN_CAPTURE_BODIES = "0";
+    process.env.JEVO_CAPTURE_BODIES = "0";
     const id = "99999999-2222-3333-4444-555555555555";
     saveBody(id, { kind: "request" });
     expect(loadBody(id)).toBeUndefined();

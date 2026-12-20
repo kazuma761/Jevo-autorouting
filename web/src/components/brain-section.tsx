@@ -216,7 +216,7 @@ export function BrainSection({
           <CardTitle>Routing brain</CardTitle>
           <CardDescription>
             Tried top to bottom on every routed turn; the first confident verdict wins. Adding one
-            is required before <code>jevonian/auto</code> can route.
+            is required before <code>jevo/auto</code> can route.
           </CardDescription>
         </div>
         {editing === null ? (
@@ -294,7 +294,7 @@ export function BrainSection({
             {brains.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={4} className="text-sm text-muted-foreground">
-                  No brain configured — jevonian/auto is disabled until you add one.
+                  No brain configured — jevo/auto is disabled until you add one.
                 </TableCell>
               </TableRow>
             ) : null}

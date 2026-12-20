@@ -22,15 +22,15 @@ let previousAntigravity: string | undefined;
 let previousDevin: string | undefined;
 
 beforeEach(() => {
-  previousDevin = process.env.JEVONIAN_DEVIN_CREDENTIALS;
-  dir = mkdtempSync(join(tmpdir(), "jevonian-oauth-"));
+  previousDevin = process.env.JEVO_DEVIN_CREDENTIALS;
+  dir = mkdtempSync(join(tmpdir(), "jevo-oauth-"));
   claudePath = join(dir, "claude-credentials.json");
   codexPath = join(dir, "codex-auth.json");
-  previousClaude = process.env.JEVONIAN_CLAUDE_CREDENTIALS;
-  previousCodex = process.env.JEVONIAN_CODEX_AUTH;
-  previousAntigravity = process.env.JEVONIAN_ANTIGRAVITY_TOKEN;
-  process.env.JEVONIAN_CLAUDE_CREDENTIALS = claudePath;
-  process.env.JEVONIAN_CODEX_AUTH = codexPath;
+  previousClaude = process.env.JEVO_CLAUDE_CREDENTIALS;
+  previousCodex = process.env.JEVO_CODEX_AUTH;
+  previousAntigravity = process.env.JEVO_ANTIGRAVITY_TOKEN;
+  process.env.JEVO_CLAUDE_CREDENTIALS = claudePath;
+  process.env.JEVO_CODEX_AUTH = codexPath;
 });
 
 afterEach(() => {
@@ -38,14 +38,14 @@ afterEach(() => {
   invalidateOAuthToken("codex");
   invalidateOAuthToken("antigravity");
   invalidateOAuthToken("devin");
-  if (previousDevin === undefined) delete process.env.JEVONIAN_DEVIN_CREDENTIALS;
-  else process.env.JEVONIAN_DEVIN_CREDENTIALS = previousDevin;
-  if (previousClaude === undefined) delete process.env.JEVONIAN_CLAUDE_CREDENTIALS;
-  else process.env.JEVONIAN_CLAUDE_CREDENTIALS = previousClaude;
-  if (previousCodex === undefined) delete process.env.JEVONIAN_CODEX_AUTH;
-  else process.env.JEVONIAN_CODEX_AUTH = previousCodex;
-  if (previousAntigravity === undefined) delete process.env.JEVONIAN_ANTIGRAVITY_TOKEN;
-  else process.env.JEVONIAN_ANTIGRAVITY_TOKEN = previousAntigravity;
+  if (previousDevin === undefined) delete process.env.JEVO_DEVIN_CREDENTIALS;
+  else process.env.JEVO_DEVIN_CREDENTIALS = previousDevin;
+  if (previousClaude === undefined) delete process.env.JEVO_CLAUDE_CREDENTIALS;
+  else process.env.JEVO_CLAUDE_CREDENTIALS = previousClaude;
+  if (previousCodex === undefined) delete process.env.JEVO_CODEX_AUTH;
+  else process.env.JEVO_CODEX_AUTH = previousCodex;
+  if (previousAntigravity === undefined) delete process.env.JEVO_ANTIGRAVITY_TOKEN;
+  else process.env.JEVO_ANTIGRAVITY_TOKEN = previousAntigravity;
   rmSync(dir, { recursive: true, force: true });
   vi.unstubAllGlobals();
 });
@@ -129,8 +129,8 @@ describe("Antigravity credentials", () => {
         auth_method: "consumer",
       }),
     );
-    previousAntigravity = process.env.JEVONIAN_ANTIGRAVITY_TOKEN;
-    process.env.JEVONIAN_ANTIGRAVITY_TOKEN = path;
+    previousAntigravity = process.env.JEVO_ANTIGRAVITY_TOKEN;
+    process.env.JEVO_ANTIGRAVITY_TOKEN = path;
     let requestedUrl = "";
     vi.stubGlobal("fetch", async (url: string) => {
       requestedUrl = url;
@@ -159,8 +159,8 @@ describe("Antigravity credentials", () => {
         },
       }),
     );
-    previousAntigravity = process.env.JEVONIAN_ANTIGRAVITY_TOKEN;
-    process.env.JEVONIAN_ANTIGRAVITY_TOKEN = path;
+    previousAntigravity = process.env.JEVO_ANTIGRAVITY_TOKEN;
+    process.env.JEVO_ANTIGRAVITY_TOKEN = path;
     vi.stubGlobal("fetch", async () => {
       throw new Error("should not refresh a fresh token");
     });
@@ -182,7 +182,7 @@ describe("Devin credentials", () => {
         "",
       ].join("\n"),
     );
-    process.env.JEVONIAN_DEVIN_CREDENTIALS = path;
+    process.env.JEVO_DEVIN_CREDENTIALS = path;
     vi.stubGlobal("fetch", async () => {
       throw new Error("devin tokens never refresh");
     });
@@ -196,7 +196,7 @@ describe("Devin credentials", () => {
   it("re-reads the file after invalidation", async () => {
     const path = join(dir, "credentials.toml");
     writeFileSync(path, 'windsurf_api_key = "devin-session-token$one"\n');
-    process.env.JEVONIAN_DEVIN_CREDENTIALS = path;
+    process.env.JEVO_DEVIN_CREDENTIALS = path;
     const first = await resolveOAuthToken({ source: "devin" });
     expect("token" in first && first.token).toBe("devin-session-token$one");
     writeFileSync(path, 'windsurf_api_key = "devin-session-token$two"\n');
@@ -206,10 +206,10 @@ describe("Devin credentials", () => {
   });
 
   it("reports a missing credentials file", async () => {
-    process.env.JEVONIAN_DEVIN_CREDENTIALS = join(dir, "missing.toml");
+    process.env.JEVO_DEVIN_CREDENTIALS = join(dir, "missing.toml");
     const result = await resolveOAuthToken({ source: "devin" });
     expect(failure(result).error).toBe(
-      "Devin credentials not found. Sign in with `devin auth login`, or set JEVONIAN_DEVIN_CREDENTIALS.",
+      "Devin credentials not found. Sign in with `devin auth login`, or set JEVO_DEVIN_CREDENTIALS.",
     );
     expect(hasOAuthCredential("devin")).toBe(false);
   });
@@ -217,7 +217,7 @@ describe("Devin credentials", () => {
   it("reports a file without windsurf_api_key", async () => {
     const path = join(dir, "credentials.toml");
     writeFileSync(path, 'api_server_url = "https://server.codeium.com"\n');
-    process.env.JEVONIAN_DEVIN_CREDENTIALS = path;
+    process.env.JEVO_DEVIN_CREDENTIALS = path;
     const result = await resolveOAuthToken({ source: "devin" });
     expect(failure(result).error).toContain("unexpected shape");
     expect(hasOAuthCredential("devin")).toBe(false);
@@ -225,7 +225,7 @@ describe("Devin credentials", () => {
 
   it("resolves the API server url from the file or the default", () => {
     const path = join(dir, "credentials.toml");
-    process.env.JEVONIAN_DEVIN_CREDENTIALS = path;
+    process.env.JEVO_DEVIN_CREDENTIALS = path;
     expect(resolveDevinServerUrl()).toBe("https://server.codeium.com");
     writeFileSync(path, 'windsurf_api_key = "t"\napi_server_url = "https://server.example.com/"\n');
     expect(resolveDevinServerUrl()).toBe("https://server.example.com");

@@ -21,7 +21,7 @@ it("keeps serving while the package installs, then drains before restart", async
   const updates = new UpdateManager({
     current: "0.0.1",
     cachePath: join(dir, "updates.json"),
-    installation: { channel: "npm", command: "npm install --global jevonian@latest" },
+    installation: { channel: "npm", command: "npm install --global jevo@latest" },
     fetchLatest: async () => "0.0.2",
     install: async () => {
       await installWait;
@@ -65,7 +65,7 @@ it("resumes serving when the package install fails", async () => {
   const updates = new UpdateManager({
     current: "0.0.1",
     cachePath: join(dir, "updates.json"),
-    installation: { channel: "npm", command: "npm install --global jevonian@latest" },
+    installation: { channel: "npm", command: "npm install --global jevo@latest" },
     fetchLatest: async () => "0.0.2",
     install: async () => {
       throw new Error("registry unavailable");
@@ -105,7 +105,7 @@ it("refreshes a stale update cache when the dashboard polls GET /update", async 
   const updates = new UpdateManager({
     current: "0.0.1",
     cachePath: join(dir, "updates.json"),
-    installation: { channel: "npm", command: "npm install --global jevonian@latest" },
+    installation: { channel: "npm", command: "npm install --global jevo@latest" },
     now: () => now,
     fetchLatest: async () => {
       calls += 1;
@@ -142,7 +142,7 @@ it("restarts without reinstalling when the package on disk is already latest", a
   const updates = new UpdateManager({
     current: "0.1.5",
     cachePath: join(dir, "updates.json"),
-    installation: { channel: "npm", command: "npm install --global jevonian@latest" },
+    installation: { channel: "npm", command: "npm install --global jevo@latest" },
     fetchLatest: async () => "0.1.6",
     install: async () => {
       throw new Error("should not reinstall");

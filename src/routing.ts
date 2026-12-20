@@ -1,5 +1,11 @@
 import { saveBody } from "./bodies";
-import { askJev, consumeAskJevFailure, type BrainVerdict } from "./brain";
+import {
+  activeBrainPicksEffort,
+  activeBrains,
+  askJev,
+  consumeAskJevFailure,
+  type BrainVerdict,
+} from "./brain";
 import {
   clampEffort,
   effectiveCapabilities,
@@ -43,13 +49,13 @@ export type RequestKind = "openai" | "anthropic" | "responses";
 const VIRTUAL_BUILTINS: readonly string[] = [...BUILTIN_ROUTING_IDS];
 
 /**
- * The `jevonian/*` aliases clients can request when only builtins are known.
+ * The `jevo/*` aliases clients can request when only builtins are known.
  *
  * Prefer `virtualModels(config)` once a config is available so custom routings appear too.
  */
 export const VIRTUAL_MODELS: readonly string[] = [
-  "jevonian/auto",
-  ...VIRTUAL_BUILTINS.map((phase) => `jevonian/${phase}`),
+  "jevo/auto",
+  ...VIRTUAL_BUILTINS.map((phase) => `jevo/${phase}`),
 ];
 
 /**
@@ -60,7 +66,7 @@ export const VIRTUAL_MODELS: readonly string[] = [
  * is off and no alias exists.
  */
 export function virtualModels(config: Config): string[] {
-  return ["jevonian/auto", ...config.routing.routings.map((entry) => `jevonian/${entry.id}`)];
+  return ["jevo/auto", ...config.routing.routings.map((entry) => `jevo/${entry.id}`)];
 }
 
 export function clientModels(config: Config): string[] {
@@ -77,11 +83,11 @@ export function clientModels(config: Config): string[] {
  * Models Jevo injects into ChatGPT / Claude Desktop pickers.
  *
  * Mirrors Ollama's Apps integration: keep the host's native models visible, and
- * add only `jevonian/auto` as the routed entry. Phase aliases stay available on
+ * add only `jevo/auto` as the routed entry. Phase aliases stay available on
  * `/v1/models` for agents that talk to Jevo directly.
  */
 export function desktopModels(config: Config): string[] {
-  if (config.routing.mode === "auto") return ["jevonian/auto"];
+  if (config.routing.mode === "auto") return ["jevo/auto"];
   return clientModels(config);
 }
 
@@ -89,7 +95,7 @@ export function desktopModels(config: Config): string[] {
  * Models Claude Code's tier remaps can point at.
  *
  * Unlike Desktop (one Auto stand-in), Claude Code remaps opus/sonnet/haiku via
- * env vars the Ollama way — so the offer list can include `jevonian/utility`
+ * env vars the Ollama way — so the offer list can include `jevo/utility`
  * for the haiku tier when routing is on.
  */
 export function claudeCodeModels(config: Config): string[] {
@@ -100,11 +106,11 @@ export function claudeCodeModels(config: Config): string[] {
 export function isDesktopRoutedModel(model: string): boolean {
   const id = model.trim();
   if (id.length === 0) return false;
-  return id === "jevonian/auto" || id === "auto" || id.startsWith("jevonian/");
+  return id === "jevo/auto" || id === "auto" || id.startsWith("jevo/");
 }
 
 export function isVirtualModel(model: string, config?: Config): boolean {
-  const id = model.replace(/^jevonian\//, "");
+  const id = model.replace(/^jevo\//, "");
   if (id === "auto") return true;
   if (config) return config.routing.routings.some((entry) => entry.id === id);
   return (VIRTUAL_BUILTINS as readonly string[]).includes(id);
@@ -516,7 +522,7 @@ function requestTokens(
 
 /** The thinking level the caller demanded, if any. */
 function headerEffort(headers: Record<string, string | undefined>): ReasoningEffort | undefined {
-  const raw = firstHeader(headers, ["x-jevonian-effort", "x-reasoning-effort"]);
+  const raw = firstHeader(headers, ["x-jevo-effort", "x-reasoning-effort"]);
   return raw && isReasoningEffort(raw) ? raw : undefined;
 }
 
@@ -1028,7 +1034,7 @@ export function resolveSessionKey(
   headers: Record<string, string | undefined>,
 ): string {
   const explicit =
-    firstHeader(headers, ["x-session-id", "x-jevonian-session", "x-opencode-session"]) ??
+    firstHeader(headers, ["x-session-id", "x-jevo-session", "x-opencode-session"]) ??
     stringField(body, "previous_response_id") ??
     stringField(body, "prompt_cache_key") ??
     metadataUserId(body) ??
@@ -1214,7 +1220,7 @@ export async function decideRoute(
   const { config, body, headers, store, kind } = input;
   const now = input.now ?? Date.now();
   const requestedRaw = typeof body.model === "string" ? body.model : "";
-  const requestedModel = requestedRaw.replace(/^jevonian\//, "");
+  const requestedModel = requestedRaw.replace(/^jevo\//, "");
   const pinned = config.providers.some((candidate) => providerHasModel(candidate, requestedModel));
   const virtual = isVirtualModel(requestedModel, config) && !pinned;
   const session = resolveSessionKey(body, headers);
@@ -1307,7 +1313,7 @@ export async function decideRoute(
   const signals = classifyPhase(body, kind);
   const routings = deriveRoutings(config);
   const explicitPhase =
-    normalizeRoutingId(firstHeader(headers, ["x-jevonian-phase", "x-jevonian-tier"]), config) ??
+    normalizeRoutingId(firstHeader(headers, ["x-jevo-phase", "x-jevo-tier"]), config) ??
     (requestedModel === "auto" ? undefined : normalizeRoutingId(requestedModel, config));
 
   const previous = store.get(session, now);
@@ -1402,11 +1408,11 @@ export async function decideRoute(
     };
   }
 
-  const brains = config.routing.brains;
+  const brains = activeBrains(config);
   if (brains.length === 0) {
     return {
       error:
-        "No Jev brain is configured. Add one under Providers → Routing brain, or request an explicit routing (jevonian/plan, …) or a concrete model.",
+        "No Jev brain is configured. Add one under Providers → Routing brain, or request an explicit routing (jevo/plan, …) or a concrete model.",
       status: 400,
     };
   }
@@ -1416,7 +1422,7 @@ export async function decideRoute(
   const guard = config.routing.quotaGuard;
   const conversationTokens = requestTokens(body, compactionEstimate);
   const requestedEffort = headerEffort(headers);
-  const brainPicksEffort = config.routing.brainPicksEffort;
+  const brainPicksEffort = activeBrainPicksEffort(config);
   const defaultEffort = brainEffort(config.routing.defaultEffort);
   const minEffort = requestedEffort ?? (brainPicksEffort ? undefined : defaultEffort);
 

@@ -29,11 +29,11 @@ const config = (routing: Record<string, unknown> = {}, providers: unknown[] = []
   }) as Config;
 
 describe("Claude Desktop gateway stand-ins", () => {
-  it("maps only jevonian/auto onto a Claude stand-in id", () => {
+  it("maps only jevo/auto onto a Claude stand-in id", () => {
     // Ollama-style desktop inject: keep one Auto slot, not every phase alias.
     const slots = claudeGatewaySlots(desktopModels(config()));
     expect(slots.map((slot) => slot.id)).toEqual(["claude-sonnet-5"]);
-    expect(slots.map((slot) => slot.model)).toEqual(["jevonian/auto"]);
+    expect(slots.map((slot) => slot.model)).toEqual(["jevo/auto"]);
     expect(slots.map((slot) => slot.label)).toEqual(["Jevo Auto"]);
   });
 
@@ -75,10 +75,10 @@ describe("Claude Desktop gateway stand-ins", () => {
     expect(resolveClaudeGatewayModel("claude-sonnet-5", cfg, true)).toBe("deepseek-v4-1-flash");
     // A Codex or Cursor client must never be silently re-routed by a Claude id.
     expect(resolveClaudeGatewayModel("claude-sonnet-5", cfg, false)).toBeUndefined();
-    expect(resolveClaudeGatewayModel("jevonian/auto", cfg, true)).toBeUndefined();
+    expect(resolveClaudeGatewayModel("jevo/auto", cfg, true)).toBeUndefined();
   });
 
-  it("maps the Auto stand-in to jevonian/auto even when a provider catalogs Claude ids", () => {
+  it("maps the Auto stand-in to jevo/auto even when a provider catalogs Claude ids", () => {
     const withOpenCodeGo = config({ mode: "auto" }, [
       {
         name: "opencode-go",
@@ -90,10 +90,10 @@ describe("Claude Desktop gateway stand-ins", () => {
     ]);
     // Desktop inject only maps Auto → claude-sonnet-5. Other Claude ids are not stand-ins.
     expect(resolveClaudeGatewayModel("claude-sonnet-5", withOpenCodeGo, true)).toBe(
-      "jevonian/auto",
+      "jevo/auto",
     );
     expect(resolveClaudeGatewayModel("claude-sonnet-5", withOpenCodeGo, false)).toBe(
-      "jevonian/auto",
+      "jevo/auto",
     );
     expect(
       resolveClaudeGatewayModel("claude-haiku-4-5-20251001", withOpenCodeGo, true),

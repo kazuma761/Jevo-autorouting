@@ -14,12 +14,12 @@ let dir = "";
 const saved: Record<string, string | undefined> = {};
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-capable-"));
-  for (const key of ["JEVONIAN_DATA_DIR", "JEVONIAN_LEDGER", "TYPESAFE_API_KEY"]) {
+  dir = mkdtempSync(join(tmpdir(), "jevo-capable-"));
+  for (const key of ["JEVO_DATA_DIR", "JEVO_LEDGER", "TYPESAFE_API_KEY"]) {
     saved[key] = process.env[key];
   }
-  process.env.JEVONIAN_DATA_DIR = dir;
-  process.env.JEVONIAN_LEDGER = join(dir, "ledger.jsonl");
+  process.env.JEVO_DATA_DIR = dir;
+  process.env.JEVO_LEDGER = join(dir, "ledger.jsonl");
   process.env.TYPESAFE_API_KEY = "test-key";
   resetQuotaCache();
   // A brain that names whichever routing it is told to prefer, so assertions are about what
@@ -215,7 +215,7 @@ describe("routing with capability constraints", () => {
     const decision = await decideRoute({
       config,
       body: { model: "auto", messages: [{ role: "user", content: "plan the migration" }] },
-      headers: { "x-jevonian-effort": "high" },
+      headers: { "x-jevo-effort": "high" },
       store: new SessionStore(60_000),
       kind: "openai",
       now: 1_000,

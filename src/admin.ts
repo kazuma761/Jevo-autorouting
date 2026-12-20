@@ -1,6 +1,6 @@
 import { hostname } from "node:os";
 
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 
 import { computeActivityReport } from "./activity";
@@ -61,6 +61,7 @@ import { claudeCodeModels, deriveRoutings, deriveTiers, desktopModels } from "./
 import { summarize } from "./stats";
 import type { TunnelManager } from "./tunnel";
 import type { UpdateManager, UpdateStatus } from "./updates";
+import type { VonManager } from "./von";
 
 export interface AppState {
   config: Config;
@@ -69,6 +70,8 @@ export interface AppState {
   lifecycle?: ServerLifecycle;
   restart?: () => void | Promise<void>;
   updateError?: string;
+  /** Runs Von for offline mode; absent in tests and one-shot CLI apps. */
+  von?: VonManager;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -135,7 +138,7 @@ function parseLimitUsd(value: unknown): number | null {
  * Models advertised to desktop clients.
  *
  * Clients must see Jevo's virtual routing aliases, not upstream model
- * names: the whole point is that `jevonian/auto` routes dynamically, so
+ * names: the whole point is that `jevo/auto` routes dynamically, so
  * exposing `deepseek-v4-1-flash` would pin the client to one provider and hide
  * Jevo behind it. Upstream names are only used as a fallback when routing
  * is off and no alias exists.
@@ -508,6 +511,78 @@ export function createAdminApp(state: AppState): Hono {
     const merged = mergeBrain(current[0] ?? DEFAULT_BRAIN, body);
     return current.length === 0 ? [merged] : [merged, ...current.slice(1)];
   };
+
+  const brainModePayload = async (config: Config) => {
+    const online = config.routing.brains.map((brain) => ({
+      channel: brain.channel,
+      keySource: brainKeySource(brain),
+    }));
+    return {
+      mode: config.brainMode,
+      online: { brains: online, ready: online.some((brain) => brain.keySource !== "none") },
+      von: state.von ? await state.von.status() : undefined,
+    };
+  };
+
+  // Starting Von can take minutes (install, ~3 GB download, model load); the dashboard polls.
+  const kickVon = (action: "install" | "start"): void => {
+    const von = state.von;
+    if (!von) return;
+    void (action === "install" ? von.install() : von.start()).catch(() => {
+      // The failure is kept on the manager and shown by GET /brain-mode.
+    });
+  };
+
+  // These routes install packages and start a local server. A web page in the user's browser can
+  // send a body-less cross-site POST without a CORS preflight; requiring a JSON content type
+  // forces one (which this API never grants), and browsers mark cross-site calls outright.
+  const sameSiteJson = (c: Context): Response | undefined => {
+    const contentType = (c.req.header("content-type") ?? "").toLowerCase();
+    if (
+      !contentType.startsWith("application/json") ||
+      c.req.header("sec-fetch-site") === "cross-site"
+    ) {
+      return c.json({ error: "send application/json from the dashboard or the jevo CLI" }, 403);
+    }
+    return undefined;
+  };
+
+  app.get("/brain-mode", async (c) => c.json(await brainModePayload(state.config)));
+
+  app.put("/brain-mode", async (c) => {
+    const refused = sameSiteJson(c);
+    if (refused) return refused;
+    const body = asRecord(await c.req.json().catch(() => ({})));
+    if (body.mode !== "online" && body.mode !== "offline") {
+      return c.json({ error: 'mode must be "online" or "offline"' }, 400);
+    }
+    const config = loadConfig() ?? state.config;
+    const next = persist({ ...config, brainMode: body.mode });
+    if (body.mode === "offline") kickVon("start");
+    else state.von?.stop();
+    return c.json(await brainModePayload(next));
+  });
+
+  app.post("/von/install", async (c) => {
+    const refused = sameSiteJson(c);
+    if (refused) return refused;
+    kickVon("install");
+    return c.json(await brainModePayload(state.config), 202);
+  });
+
+  app.post("/von/start", async (c) => {
+    const refused = sameSiteJson(c);
+    if (refused) return refused;
+    kickVon("start");
+    return c.json(await brainModePayload(state.config), 202);
+  });
+
+  app.post("/von/stop", async (c) => {
+    const refused = sameSiteJson(c);
+    if (refused) return refused;
+    state.von?.stop();
+    return c.json(await brainModePayload(state.config));
+  });
 
   app.get("/brains", (c) => c.json(brainsPayload(state.config)));
 

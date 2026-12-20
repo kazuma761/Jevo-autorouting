@@ -18,7 +18,7 @@ export default defineConfig({
     alias: { "@": resolve(root, "src") },
   },
   define: {
-    __JEVONIAN_VERSION__: JSON.stringify(version),
+    __JEVO_VERSION__: JSON.stringify(version),
   },
   build: {
     outDir: resolve(root, "../dist/web"),

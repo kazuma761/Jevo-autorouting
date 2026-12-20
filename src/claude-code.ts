@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, win32 } from "node:path";
 
 import type { ApplyOptions } from "./clients";
 import { dataDir } from "./paths";
@@ -26,7 +26,7 @@ import { dataDir } from "./paths";
  */
 
 /** Same sentinel desktop clients use; accepted only from loopback. */
-const AUTH_TOKEN = "jevonian-local";
+const AUTH_TOKEN = "jevo-local";
 
 /** Env keys Jevo owns inside Claude Code's settings `env` block. */
 export const CLAUDE_CODE_MANAGED_ENV_KEYS = [
@@ -101,7 +101,7 @@ function backupFile(path: string): void {
   if (!existsSync(path)) return;
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   try {
-    renameSync(path, `${path}.jevonian-backup-${stamp}`);
+    renameSync(path, `${path}.jevo-backup-${stamp}`);
   } catch {
     // Backup is best-effort; never block the apply on it.
   }
@@ -153,7 +153,7 @@ function clearRestoreState(): void {
   backupFile(path);
 }
 
-/** `jevonian/auto` → "Jevo Auto". */
+/** `jevo/auto` → "Jevo Auto". */
 export function claudeCodeModelLabel(model: string): string {
   const tail = model.includes("/") ? model.slice(model.lastIndexOf("/") + 1) : model;
   const words = tail
@@ -166,15 +166,15 @@ export function claudeCodeModelLabel(model: string): string {
 /**
  * Picks the primary and fast models Claude Code's tier env vars should resolve
  * to. Mirrors Ollama: one selected model for opus/sonnet/subagent, and a
- * lighter alias for haiku when `jevonian/utility` is in the offer list.
+ * lighter alias for haiku when `jevo/utility` is in the offer list.
  */
 export function resolveClaudeCodeModels(
   models: readonly string[],
   override?: string,
 ): ClaudeCodeModelRouting {
-  const primary = (override?.trim() || models[0] || "jevonian/auto").trim();
+  const primary = (override?.trim() || models[0] || "jevo/auto").trim();
   const utility = models.find(
-    (model) => model === "jevonian/utility" || model.endsWith("/utility"),
+    (model) => model === "jevo/utility" || model.endsWith("/utility"),
   );
   return { primary, fast: utility ?? primary };
 }
@@ -230,12 +230,29 @@ export function claudeCodeEnvAssignments(options: {
   return Object.entries(claudeCodeEnv(options)).map(([key, value]) => `${key}=${value}`);
 }
 
+/** On Windows `where` lists every PATHEXT match; an .exe beats the npm .cmd, which beats the rest. */
+export function pickWindowsClaude(lines: string[]): string | undefined {
+  const rank = (path: string) => {
+    const lower = path.toLowerCase();
+    if (lower.endsWith(".exe")) return 0;
+    if (lower.endsWith(".cmd") || lower.endsWith(".bat")) return 1;
+    return 2;
+  };
+  return [...lines].filter(Boolean).sort((a, b) => rank(a) - rank(b))[0];
+}
+
 export function findClaudeCodePath(): string | undefined {
   const viaPath = spawnSync(process.platform === "win32" ? "where" : "which", ["claude"], {
     encoding: "utf8",
+    windowsHide: true,
   });
-  const fromPath = viaPath.stdout?.trim().split(/\r?\n/)[0];
-  if (fromPath && existsSync(fromPath)) return fromPath;
+  const lines = (viaPath.stdout ?? "")
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && existsSync(line));
+  const fromPath = process.platform === "win32" ? pickWindowsClaude(lines) : lines[0];
+  if (fromPath) return fromPath;
 
   const home = homedir();
   const name = process.platform === "win32" ? "claude.exe" : "claude";
@@ -278,7 +295,7 @@ export function claudeCodeStatus(port: number): ClaudeCodeStatus {
     baseUrl: connected ? baseUrl : undefined,
     reason: installed
       ? undefined
-      : "Claude Code CLI was not found. Install it, then Connect or run `jevonian launch claude`.",
+      : "Claude Code CLI was not found. Install it, then Connect or run `jevo launch claude`.",
   };
 }
 
@@ -344,8 +361,8 @@ export function restoreClaudeCode(): ClaudeCodeStatus {
  * its own `ANTHROPIC_BASE_URL` there would otherwise silently take over `launch claude`.
  * Command-line settings outrank user settings, and they apply to this session only.
  *
- * Claude Code's UI shows the model it asked for (`jevonian/auto`), never the one Jev routed
- * the turn to; the status line (`jevonian statusline`) is what makes each decision visible.
+ * Claude Code's UI shows the model it asked for (`jevo/auto`), never the one Jev routed
+ * the turn to; the status line (`jevo statusline`) is what makes each decision visible.
  * A status line the user configured themselves wins, and `JEVO_NO_STATUSLINE=1` opts out.
  */
 export function launchSettingsArgs(env: Record<string, string>, cwd = process.cwd()): string[] {
@@ -364,7 +381,7 @@ export function launchSettingsArgs(env: Record<string, string>, cwd = process.cw
   if (cli && !process.env.JEVO_NO_STATUSLINE && !configured) {
     settings.statusLine = { type: "command", command: `"${process.execPath}" "${cli}" statusline` };
   }
-  // jev-skill-router (`jevonian skillroute`): Jev picks the installed skill that fits the
+  // jev-skill-router (`jevo skillroute`): Jev picks the installed skill that fits the
   // prompt and its SKILL.md is loaded into the turn. Separate from model routing; JEVO_SKILL_ROUTER=off.
   if (cli && process.env.JEVO_SKILL_ROUTER !== "off") {
     const hook = {
@@ -415,6 +432,28 @@ export function clearTmuxOutrankingAuth(run: typeof spawnSync = spawnSync): void
 }
 
 /**
+ * How to start Claude Code. Node will not spawn a Windows `.cmd` without a shell, and through
+ * cmd.exe the inline `--settings` JSON loses its quotes, so the npm shim is skipped: its
+ * `cli.js` runs under this Node directly. A native `claude.exe` starts as is.
+ */
+export function claudeSpawnTarget(
+  claudePath: string,
+  platform: NodeJS.Platform = process.platform,
+  exists: (path: string) => boolean = existsSync,
+): { command: string; prefix: string[]; shell?: boolean } {
+  if (platform !== "win32" || claudePath.toLowerCase().endsWith(".exe")) {
+    return { command: claudePath, prefix: [] };
+  }
+  // Windows path rules on purpose, so this behaves the same when checked from another OS.
+  const dir = win32.dirname(claudePath);
+  for (const file of ["cli.js", "cli.mjs"]) {
+    const cli = win32.join(dir, "node_modules", "@anthropic-ai", "claude-code", file);
+    if (exists(cli)) return { command: process.execPath, prefix: [cli] };
+  }
+  return { command: claudePath, prefix: [], shell: true };
+}
+
+/**
  * Spawns Claude Code with Jevo env vars, Ollama-style. Returns the process
  * exit code (or 1 when the binary is missing).
  */
@@ -422,7 +461,7 @@ export async function launchClaudeCode(options: ClaudeCodeLaunchOptions): Promis
   const claudePath = findClaudeCodePath();
   if (!claudePath) {
     throw new Error(
-      "claude binary not found. Install Claude Code, then re-run `jevonian launch claude`.",
+      "claude binary not found. Install Claude Code, then re-run `jevo launch claude`.",
     );
   }
 
@@ -443,10 +482,12 @@ export async function launchClaudeCode(options: ClaudeCodeLaunchOptions): Promis
   const env = launchEnv(process.env, jevoEnv);
   clearTmuxOutrankingAuth();
 
+  const target = claudeSpawnTarget(claudePath);
   return await new Promise<number>((resolve, reject) => {
-    const child = spawn(claudePath, args, {
+    const child = spawn(target.command, [...target.prefix, ...args], {
       stdio: "inherit",
       env,
+      ...(target.shell ? { shell: true } : {}),
     });
     child.on("error", reject);
     child.on("close", (code, signal) => {

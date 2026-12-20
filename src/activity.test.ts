@@ -9,17 +9,17 @@ import { appendRecord, resetLedgerCache } from "./ledger";
 
 describe("activity report", () => {
   let tempDir: string;
-  const previousDataDir = process.env.JEVONIAN_DATA_DIR;
+  const previousDataDir = process.env.JEVO_DATA_DIR;
 
   beforeEach(() => {
     tempDir = mkdtempSync(join(tmpdir(), "jev-activity-test-"));
-    process.env.JEVONIAN_DATA_DIR = tempDir;
+    process.env.JEVO_DATA_DIR = tempDir;
     resetLedgerCache();
   });
 
   afterEach(() => {
-    if (previousDataDir === undefined) delete process.env.JEVONIAN_DATA_DIR;
-    else process.env.JEVONIAN_DATA_DIR = previousDataDir;
+    if (previousDataDir === undefined) delete process.env.JEVO_DATA_DIR;
+    else process.env.JEVO_DATA_DIR = previousDataDir;
     resetLedgerCache();
     rmSync(tempDir, { recursive: true, force: true });
   });

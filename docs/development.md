@@ -27,18 +27,18 @@ pnpm typecheck:web # type check the dashboard
 - `src/models.ts` — canonical model ids, cross-provider variants, user aliases
 - `src/quota.ts` — live usage endpoints, response-header capture, ledger fallback
 - `src/admin.ts` — admin API behind the web UI (`/api/*`)
-- `src/keys.ts` — Jevo API keys (`sk-jev-…`), hashed at `~/.local/share/jevonian/keys.json`
+- `src/keys.ts` — Jevo API keys (`sk-jev-…`), hashed at `~/.local/share/jevo/keys.json`
 - `src/stats.ts` — ledger aggregation for reports and the dashboard
 - `src/catalog.ts` — provider model discovery and cache
 - `src/modelsdev.ts` — models.dev price table fetch, mapping, and snapshot cache (12h TTL)
 - `src/leaderboard.ts` — models.dev `models.json` benchmark snapshot, lookup by unified id / label
 - `src/catalog-sync.ts` — shared 12h refresh for pricing + benchmarks (serve background poll + manual)
 - `src/providers.ts` — built-in provider presets and protocol-type mapping
-- `src/credentials.ts` — owner-only key store at `~/.config/jevonian/credentials.json`
+- `src/credentials.ts` — owner-only key store at `~/.config/jevo/credentials.json`
 - `src/prompt.ts` — interactive prompts (masked key entry, choices)
 - `src/config.ts` — config load/validation, provider resolution
-- `src/ledger.ts` — append-only JSONL ledger at `~/.local/share/jevonian/ledger.jsonl`
-- `src/bodies.ts` — captured request/brain payloads for the log detail view (`~/.local/share/jevonian/bodies/`, 0600, newest 1000 kept)
+- `src/ledger.ts` — append-only JSONL ledger at `~/.local/share/jevo/ledger.jsonl`
+- `src/bodies.ts` — captured request/brain payloads for the log detail view (`~/.local/share/jevo/bodies/`, 0600, newest 1000 kept)
 - `src/pricing/` — price lookup, cost math, DeepSeek peak rules, offline fallback table
 - `src/session.ts` — conversation fingerprint (cache affinity key)
 - `web/` — React + Tailwind + shadcn/ui on Base UI components (Vite+, built to `dist/web`)
@@ -58,4 +58,4 @@ pnpm smoke
 
 Publish to npm only when you explicitly ask for it after the GitHub release. Follow [publish-checklist.md](../.agents/skills/release/publish-checklist.md) (npm login/2FA, `npm pack --dry-run`, then `npm publish --access public`).
 
-Once a release is on the registry, `jevonian serve` checks npm in the background at most once every 24 hours (on open, then hourly while the process stays up); short CLI commands also surface a previously cached update notice. When a newer version is available, run `jevonian update` or use **Update and restart** on the dashboard. The update is installed through the original npm/pnpm channel, then Jevo stops accepting new inference requests, lets active streams finish (or cancels them after a 60s drain timeout if one is stuck), and starts the new process on the same port. Source checkouts never self-update.
+Once a release is on the registry, `jevo serve` checks npm in the background at most once every 24 hours (on open, then hourly while the process stays up); short CLI commands also surface a previously cached update notice. When a newer version is available, run `jevo update` or use **Update and restart** on the dashboard. The update is installed through the original npm/pnpm channel, then Jevo stops accepting new inference requests, lets active streams finish (or cancels them after a 60s drain timeout if one is stuck), and starts the new process on the same port. Source checkouts never self-update.

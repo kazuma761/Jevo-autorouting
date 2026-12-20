@@ -164,7 +164,7 @@ export const BUILTIN_ROUTING_IDS = ["plan", "execute", "utility", "chat"] as con
 export type BuiltinRoutingId = (typeof BUILTIN_ROUTING_IDS)[number];
 
 /**
- * A routing category the brain (or an explicit `jevonian/<id>` request) can choose.
+ * A routing category the brain (or an explicit `jevo/<id>` request) can choose.
  * Built-ins keep stable ids; users may add custom entries with their own slug.
  */
 export interface RoutingEntry {
@@ -262,7 +262,7 @@ export function isBuiltinRoutingId(id: string): id is BuiltinRoutingId {
   return (BUILTIN_ROUTING_IDS as readonly string[]).includes(id);
 }
 
-/** A slug safe for `jevonian/<id>` aliases: lowercase letters, digits, hyphens. */
+/** A slug safe for `jevo/<id>` aliases: lowercase letters, digits, hyphens. */
 export function isRoutingId(value: string): boolean {
   return /^[a-z][a-z0-9-]{0,63}$/.test(value) && value !== "auto";
 }
@@ -403,8 +403,26 @@ export function parseModelSync(raw: unknown): ModelSyncConfig {
   };
 }
 
+/**
+ * Which decision model routes: `online` asks the configured brains (TypeSafe Jev and the
+ * other hosted channels), `offline` asks Von, an open-source SystemOne model that Jevo runs
+ * on this machine's CPU. Skill routing follows the same switch.
+ */
+export type BrainMode = "online" | "offline";
+
+export interface VonConfig {
+  /** Loopback port Von's SystemOne server listens on. */
+  port: number;
+  /** `cpu` keeps the GPU free for answering models; `auto` lets Von pick. */
+  device: string;
+}
+
+export const DEFAULT_VON: VonConfig = { port: 8100, device: "cpu" };
+
 export interface Config {
   listen: { host: string; port: number };
+  brainMode: BrainMode;
+  von: VonConfig;
   defaultProvider?: string;
   providers: Provider[];
   modelAliases?: Record<string, string[]>;
@@ -806,6 +824,19 @@ function parseBrains(rawBrains: unknown, rawBrain: unknown): BrainConfig[] {
   return [];
 }
 
+export function parseVon(raw: unknown): VonConfig {
+  const value = asRecord(raw);
+  const port = value.port;
+  const device = typeof value.device === "string" ? value.device.trim() : "";
+  return {
+    port:
+      typeof port === "number" && Number.isInteger(port) && port > 0 && port < 65536
+        ? port
+        : DEFAULT_VON.port,
+    device: device || DEFAULT_VON.device,
+  };
+}
+
 export function parseConfig(raw: unknown): Config {
   const value = asRecord(raw);
   const listen = asRecord(value.listen);
@@ -822,6 +853,8 @@ export function parseConfig(raw: unknown): Config {
   }
   return {
     listen: { host, port },
+    brainMode: value.brainMode === "offline" ? "offline" : "online",
+    von: parseVon(value.von),
     ...(typeof value.defaultProvider === "string"
       ? { defaultProvider: value.defaultProvider }
       : {}),
@@ -845,6 +878,8 @@ export function writeExampleConfig(): string {
   mkdirSync(dirname(path), { recursive: true });
   const example: Config = {
     listen: { host: "127.0.0.1", port: 8787 },
+    brainMode: "online",
+    von: DEFAULT_VON,
     defaultProvider: "deepseek",
     tunnel: { enabled: false, provider: "cloudflare" },
     providers: [

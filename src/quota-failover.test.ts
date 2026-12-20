@@ -13,12 +13,12 @@ let dir = "";
 const saved: Record<string, string | undefined> = {};
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-failover-"));
-  for (const key of ["JEVONIAN_DATA_DIR", "JEVONIAN_LEDGER", "TYPESAFE_API_KEY"]) {
+  dir = mkdtempSync(join(tmpdir(), "jevo-failover-"));
+  for (const key of ["JEVO_DATA_DIR", "JEVO_LEDGER", "TYPESAFE_API_KEY"]) {
     saved[key] = process.env[key];
   }
-  process.env.JEVONIAN_DATA_DIR = dir;
-  process.env.JEVONIAN_LEDGER = join(dir, "ledger.jsonl");
+  process.env.JEVO_DATA_DIR = dir;
+  process.env.JEVO_LEDGER = join(dir, "ledger.jsonl");
   process.env.TYPESAFE_API_KEY = "test-key";
   resetQuotaCache();
 });
@@ -112,14 +112,14 @@ describe("same-request quota failover", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: "jevonian/auto",
+        model: "jevo/auto",
         messages: [{ role: "user", content: "hi" }],
       }),
     });
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("x-jevonian-provider")).toBe("deepseek");
-    expect(response.headers.get("x-jevonian-reason") ?? "").toContain("quota-failover");
+    expect(response.headers.get("x-jevo-provider")).toBe("deepseek");
+    expect(response.headers.get("x-jevo-reason") ?? "").toContain("quota-failover");
     expect(upstreamHits).toBeGreaterThanOrEqual(2);
     expect(headerQuotas()["opencode-go"]?.windows[0]?.usedPercent).toBe(100);
   });
@@ -205,15 +205,15 @@ describe("same-request quota failover", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: "jevonian/auto",
+        model: "jevo/auto",
         stream: true,
         input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "hi" }] }],
       }),
     });
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("x-jevonian-provider")).toBe("openrouter");
-    expect(response.headers.get("x-jevonian-reason") ?? "").toContain("quota-failover");
+    expect(response.headers.get("x-jevo-provider")).toBe("openrouter");
+    expect(response.headers.get("x-jevo-reason") ?? "").toContain("quota-failover");
     expect(upstreamHits).toBeGreaterThanOrEqual(2);
     const text = await response.text();
     expect(text).toContain("response.output_text.delta");
@@ -301,15 +301,15 @@ describe("same-request quota failover", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: "jevonian/auto",
+        model: "jevo/auto",
         stream: true,
         input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "hi" }] }],
       }),
     });
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("x-jevonian-provider")).toBe("openrouter");
-    expect(response.headers.get("x-jevonian-reason") ?? "").toContain("quota-failover");
+    expect(response.headers.get("x-jevo-provider")).toBe("openrouter");
+    expect(response.headers.get("x-jevo-reason") ?? "").toContain("quota-failover");
     expect(deepseekHits).toBe(1);
     expect(openrouterHits).toBe(1);
     expect(headerQuotas().deepseek?.windows[0]?.usedPercent).toBe(100);
@@ -410,15 +410,15 @@ describe("same-request quota failover", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: "jevonian/auto",
+        model: "jevo/auto",
         messages: [{ role: "user", content: "hi" }],
       }),
     });
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("x-jevonian-provider")).toBe("chatgpt-subscription");
-    expect(response.headers.get("x-jevonian-model")).toBe("gpt-6-astra");
-    expect(response.headers.get("x-jevonian-reason") ?? "").toContain("quota-failover");
+    expect(response.headers.get("x-jevo-provider")).toBe("chatgpt-subscription");
+    expect(response.headers.get("x-jevo-model")).toBe("gpt-6-astra");
+    expect(response.headers.get("x-jevo-reason") ?? "").toContain("quota-failover");
     expect(claudeHits).toBe(1);
     expect(openaiHits).toBe(1);
     expect(headerQuotas()["claude-subscription"]?.windows[0]).toMatchObject({

@@ -7,7 +7,7 @@ Use only after a GitHub release tag exists (`vX.Y.Z` matches `package.json`), an
 - [ ] npm account exists and can publish public packages
 - [ ] Logged in locally: `npm whoami` succeeds (or `npm login`)
 - [ ] 2FA enabled on npm (required for publishing)
-- [ ] Package name `jevonian` still free or already owned by this account: `npm view jevonian name version`
+- [ ] Package name `jevo` still free or already owned by this account: `npm view jevo name version`
 - [ ] Publishing identity matches `package.json` `author` / npm org expectations
 - [ ] First public publish: `publishConfig.access` is already `"public"` in `package.json`
 
@@ -56,16 +56,16 @@ Provenance: local `npm publish` without GitHub OIDC may omit provenance; that is
 ## Post-publish verification
 
 ```bash
-npm view jevonian version
-npm view jevonian dist-tags
-npm install --global jevonian@X.Y.Z
-jevonian --help   # or: jevonian update --check
+npm view jevo version
+npm view jevo dist-tags
+npm install --global jevo@X.Y.Z
+jevo --help   # or: jevo update --check
 ```
 
 - [ ] Registry version is `X.Y.Z`
 - [ ] Global install runs
 - [ ] GitHub Release notes link or mention the npm version
-- [ ] Remind: installed clients pick this up via `jevonian update` / dashboard update (registry check ≤24h cache)
+- [ ] Remind: installed clients pick this up via `jevo update` / dashboard update (registry check ≤24h cache)
 
 ## Do not
 

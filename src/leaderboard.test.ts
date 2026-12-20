@@ -22,14 +22,14 @@ let dir = "";
 let previousData: string | undefined;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-leaderboard-"));
-  previousData = process.env.JEVONIAN_DATA_DIR;
-  process.env.JEVONIAN_DATA_DIR = dir;
+  dir = mkdtempSync(join(tmpdir(), "jevo-leaderboard-"));
+  previousData = process.env.JEVO_DATA_DIR;
+  process.env.JEVO_DATA_DIR = dir;
 });
 
 afterEach(() => {
-  if (previousData === undefined) delete process.env.JEVONIAN_DATA_DIR;
-  else process.env.JEVONIAN_DATA_DIR = previousData;
+  if (previousData === undefined) delete process.env.JEVO_DATA_DIR;
+  else process.env.JEVO_DATA_DIR = previousData;
   rmSync(dir, { recursive: true, force: true });
 });
 

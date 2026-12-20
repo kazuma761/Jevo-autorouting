@@ -21,17 +21,17 @@ let previousCredentials: string | undefined;
 let dir = "";
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-brain-"));
-  previousCredentials = process.env.JEVONIAN_CREDENTIALS;
-  process.env.JEVONIAN_CREDENTIALS = join(dir, "credentials.json");
+  dir = mkdtempSync(join(tmpdir(), "jevo-brain-"));
+  previousCredentials = process.env.JEVO_CREDENTIALS;
+  process.env.JEVO_CREDENTIALS = join(dir, "credentials.json");
   previousKey = process.env.TYPESAFE_API_KEY;
   process.env.TYPESAFE_API_KEY = "test-key";
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  if (previousCredentials === undefined) delete process.env.JEVONIAN_CREDENTIALS;
-  else process.env.JEVONIAN_CREDENTIALS = previousCredentials;
+  if (previousCredentials === undefined) delete process.env.JEVO_CREDENTIALS;
+  else process.env.JEVO_CREDENTIALS = previousCredentials;
   if (previousKey === undefined) delete process.env.TYPESAFE_API_KEY;
   else process.env.TYPESAFE_API_KEY = previousKey;
   rmSync(dir, { recursive: true, force: true });
@@ -219,14 +219,14 @@ describe("askJev", () => {
   });
 
   it("returns undefined on upstream errors", async () => {
-    process.env.JEVONIAN_UPSTREAM_RETRIES = "0";
+    process.env.JEVO_UPSTREAM_RETRIES = "0";
     vi.stubGlobal("fetch", async () => new Response("nope", { status: 500 }));
     const verdict = await askJev({
       brain: { channel: "typesafe", timeoutMs: 1_000, minConfidence: 0.6 },
       state: {},
     });
     expect(verdict).toBeUndefined();
-    delete process.env.JEVONIAN_UPSTREAM_RETRIES;
+    delete process.env.JEVO_UPSTREAM_RETRIES;
   });
 
   it("posts to Cloudflare Workers AI with account id and an input wrapper", async () => {
@@ -285,7 +285,7 @@ describe("askJev", () => {
   });
 
   it("retries a brain 429 before giving up", async () => {
-    process.env.JEVONIAN_UPSTREAM_RETRIES = "1";
+    process.env.JEVO_UPSTREAM_RETRIES = "1";
     process.env.TYPESAFE_API_KEY = "test-key";
     let hits = 0;
     vi.stubGlobal("fetch", async () => {
@@ -308,7 +308,7 @@ describe("askJev", () => {
 
     expect(verdict?.model).toBe("execute");
     expect(hits).toBe(2);
-    delete process.env.JEVONIAN_UPSTREAM_RETRIES;
+    delete process.env.JEVO_UPSTREAM_RETRIES;
   });
 });
 
@@ -390,5 +390,37 @@ describe("routing instructions", () => {
     });
     const model = questions.model as { instructions?: string } | undefined;
     expect(model?.instructions ?? "").toContain("preference order");
+  });
+});
+
+describe("von brain", () => {
+  it("sends Von only the ask and a short question without none_of_the_above", async () => {
+    let body: { state: Record<string, unknown>; questions: Record<string, { instructions: string; criteria: Record<string, string> }> } | undefined;
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      body = JSON.parse(String(init.body)) as typeof body;
+      return new Response(JSON.stringify({ answers: { model: { choice: "plan", confidence: 0.8 } } }), { status: 200 });
+    });
+    process.env.VON_TEST_KEY = "k";
+    const brain = { channel: "custom", baseUrl: "http://127.0.0.1:8100/v1/systemone", model: "von-latest", apiKeyEnv: "VON_TEST_KEY", timeoutMs: 1_000, minConfidence: 0.6 };
+    const state = {
+      last_user_message: "x".repeat(2_000),
+      has_tool_results: true,
+      consecutive_failures: 0,
+      recent_messages: [{ role: "user", text: "long" }],
+      routings: [{ id: "plan", label: "Plan", description: "planning" }],
+    };
+
+    const verdict = await askJev({ brain, apiKey: "k", state });
+
+    expect(verdict?.model).toBe("plan");
+    expect(body?.state).toEqual({ last_user_message: "x".repeat(1_000), tool_results_pending: true });
+    expect(Object.keys(body?.questions.model.criteria ?? {})).toEqual(["plan"]);
+    expect(body?.questions.model.instructions).not.toContain("preference order");
+    expect(body?.questions.effort.instructions).toBe("How hard is this request?");
+
+    // A freeform question is the caller's own: its state goes through untouched.
+    await askJev({ brain, apiKey: "k", state, freeform: { name: "kind", instructions: "q", criteria: { a: "A" } } });
+    expect(body?.state).toEqual(state);
+    delete process.env.VON_TEST_KEY;
   });
 });

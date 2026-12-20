@@ -25,7 +25,7 @@ export function isSafeBodyId(id: string): boolean {
 }
 
 function captureEnabled(): boolean {
-  return process.env.JEVONIAN_CAPTURE_BODIES !== "0";
+  return process.env.JEVO_CAPTURE_BODIES !== "0";
 }
 
 export function saveBody(id: string, payload: unknown): void {

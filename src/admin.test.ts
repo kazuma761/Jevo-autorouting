@@ -25,26 +25,26 @@ const baseProvider = (name: string) => ({
 });
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-admin-"));
-  previousConfig = process.env.JEVONIAN_CONFIG;
-  previousData = process.env.JEVONIAN_DATA_DIR;
-  previousLedger = process.env.JEVONIAN_LEDGER;
-  previousCredentials = process.env.JEVONIAN_CREDENTIALS;
-  process.env.JEVONIAN_CONFIG = join(dir, "config.json");
-  process.env.JEVONIAN_DATA_DIR = join(dir, "data");
-  process.env.JEVONIAN_LEDGER = join(dir, "ledger.jsonl");
-  process.env.JEVONIAN_CREDENTIALS = join(dir, "credentials.json");
+  dir = mkdtempSync(join(tmpdir(), "jevo-admin-"));
+  previousConfig = process.env.JEVO_CONFIG;
+  previousData = process.env.JEVO_DATA_DIR;
+  previousLedger = process.env.JEVO_LEDGER;
+  previousCredentials = process.env.JEVO_CREDENTIALS;
+  process.env.JEVO_CONFIG = join(dir, "config.json");
+  process.env.JEVO_DATA_DIR = join(dir, "data");
+  process.env.JEVO_LEDGER = join(dir, "ledger.jsonl");
+  process.env.JEVO_CREDENTIALS = join(dir, "credentials.json");
 });
 
 afterEach(() => {
-  if (previousConfig === undefined) delete process.env.JEVONIAN_CONFIG;
-  else process.env.JEVONIAN_CONFIG = previousConfig;
-  if (previousData === undefined) delete process.env.JEVONIAN_DATA_DIR;
-  else process.env.JEVONIAN_DATA_DIR = previousData;
-  if (previousLedger === undefined) delete process.env.JEVONIAN_LEDGER;
-  else process.env.JEVONIAN_LEDGER = previousLedger;
-  if (previousCredentials === undefined) delete process.env.JEVONIAN_CREDENTIALS;
-  else process.env.JEVONIAN_CREDENTIALS = previousCredentials;
+  if (previousConfig === undefined) delete process.env.JEVO_CONFIG;
+  else process.env.JEVO_CONFIG = previousConfig;
+  if (previousData === undefined) delete process.env.JEVO_DATA_DIR;
+  else process.env.JEVO_DATA_DIR = previousData;
+  if (previousLedger === undefined) delete process.env.JEVO_LEDGER;
+  else process.env.JEVO_LEDGER = previousLedger;
+  if (previousCredentials === undefined) delete process.env.JEVO_CREDENTIALS;
+  else process.env.JEVO_CREDENTIALS = previousCredentials;
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -54,7 +54,7 @@ function writeConfig(path: string, providers: ReturnType<typeof baseProvider>[])
 
 describe("admin config writes", () => {
   it("merges routing changes into the file instead of clobbering external edits", async () => {
-    const path = process.env.JEVONIAN_CONFIG ?? "";
+    const path = process.env.JEVO_CONFIG ?? "";
     writeConfig(path, [baseProvider("alpha")]);
 
     const stale = parseConfig({ providers: [baseProvider("alpha")] });
@@ -92,7 +92,7 @@ describe("admin config writes", () => {
   });
 
   it("manages multiple brains with fallback order", async () => {
-    const path = process.env.JEVONIAN_CONFIG ?? "";
+    const path = process.env.JEVO_CONFIG ?? "";
     writeConfig(path, []);
     const state: AppState = { config: loadConfig() ?? parseConfig({}) };
     const app = createAdminApp(state);
@@ -360,7 +360,7 @@ describe("admin config writes", () => {
   });
 
   it("keeps provider edits made through the api", async () => {
-    const path = process.env.JEVONIAN_CONFIG ?? "";
+    const path = process.env.JEVO_CONFIG ?? "";
     writeConfig(path, [baseProvider("alpha")]);
     const state: AppState = { config: parseConfig({ providers: [baseProvider("alpha")] }) };
     const app = createAdminApp(state);
@@ -385,7 +385,7 @@ describe("admin config writes", () => {
   });
 
   it("round-trips syncModels and records dashboard removals in excludeModels", async () => {
-    const path = process.env.JEVONIAN_CONFIG ?? "";
+    const path = process.env.JEVO_CONFIG ?? "";
     writeFileSync(
       path,
       `${JSON.stringify({
@@ -435,7 +435,7 @@ describe("admin config writes", () => {
   });
 
   it("clamps a too-short model-sync interval", async () => {
-    const path = process.env.JEVONIAN_CONFIG ?? "";
+    const path = process.env.JEVO_CONFIG ?? "";
     writeConfig(path, [baseProvider("alpha")]);
     const app = createAdminApp({ config: loadConfig() ?? parseConfig({}) });
     const response = await app.request("/model-sync", {
@@ -448,7 +448,7 @@ describe("admin config writes", () => {
   });
 
   it("saves custom routings and rejects dropping a builtin", async () => {
-    const path = process.env.JEVONIAN_CONFIG ?? "";
+    const path = process.env.JEVO_CONFIG ?? "";
     writeConfig(path, [baseProvider("alpha")]);
     const state: AppState = { config: loadConfig() ?? parseConfig({}) };
     const app = createAdminApp(state);
@@ -544,5 +544,50 @@ describe("admin config writes", () => {
       }),
     });
     expect(rejected.status).toBe(400);
+  });
+});
+
+describe("brain mode and Von routes", () => {
+  it("refuses a cross-site or body-less request that would install or start Von", async () => {
+    writeConfig(process.env.JEVO_CONFIG ?? "", [baseProvider("alpha")]);
+    const state: AppState = { config: parseConfig({ providers: [baseProvider("alpha")] }) };
+    const app = createAdminApp(state);
+
+    for (const path of ["/von/install", "/von/start", "/von/stop"]) {
+      expect((await app.request(path, { method: "POST" })).status).toBe(403);
+      const crossSite = await app.request(path, {
+        method: "POST",
+        headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
+        body: "{}",
+      });
+      expect(crossSite.status).toBe(403);
+    }
+    const plain = await app.request("/brain-mode", {
+      method: "PUT",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ mode: "offline" }),
+    });
+    expect(plain.status).toBe(403);
+    expect(loadConfig()?.brainMode).toBe("online");
+  });
+
+  it("switches the mode from the dashboard", async () => {
+    writeConfig(process.env.JEVO_CONFIG ?? "", [baseProvider("alpha")]);
+    const state: AppState = { config: parseConfig({ providers: [baseProvider("alpha")] }) };
+    const app = createAdminApp(state);
+    const response = await app.request("/brain-mode", {
+      method: "PUT",
+      headers: { "content-type": "application/json", "sec-fetch-site": "same-origin" },
+      body: JSON.stringify({ mode: "offline" }),
+    });
+    expect(response.status).toBe(200);
+    expect(state.config.brainMode).toBe("offline");
+    expect(loadConfig()?.brainMode).toBe("offline");
+    const started = await app.request("/von/start", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    expect(started.status).toBe(202);
   });
 });

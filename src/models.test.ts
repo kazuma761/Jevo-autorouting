@@ -26,12 +26,12 @@ let previousLedger: string | undefined;
 let previousTypesafeKey: string | undefined;
 
 beforeEach(() => {
-  dataDirPath = mkdtempSync(join(tmpdir(), "jevonian-models-"));
-  previousDataDir = process.env.JEVONIAN_DATA_DIR;
-  previousLedger = process.env.JEVONIAN_LEDGER;
+  dataDirPath = mkdtempSync(join(tmpdir(), "jevo-models-"));
+  previousDataDir = process.env.JEVO_DATA_DIR;
+  previousLedger = process.env.JEVO_LEDGER;
   previousTypesafeKey = process.env.TYPESAFE_API_KEY;
-  process.env.JEVONIAN_DATA_DIR = dataDirPath;
-  process.env.JEVONIAN_LEDGER = join(dataDirPath, "ledger.jsonl");
+  process.env.JEVO_DATA_DIR = dataDirPath;
+  process.env.JEVO_LEDGER = join(dataDirPath, "ledger.jsonl");
   process.env.TYPESAFE_API_KEY = "test-key";
   writeFileSync(
     join(dataDirPath, "pricing.json"),
@@ -47,10 +47,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  if (previousDataDir === undefined) delete process.env.JEVONIAN_DATA_DIR;
-  else process.env.JEVONIAN_DATA_DIR = previousDataDir;
-  if (previousLedger === undefined) delete process.env.JEVONIAN_LEDGER;
-  else process.env.JEVONIAN_LEDGER = previousLedger;
+  if (previousDataDir === undefined) delete process.env.JEVO_DATA_DIR;
+  else process.env.JEVO_DATA_DIR = previousDataDir;
+  if (previousLedger === undefined) delete process.env.JEVO_LEDGER;
+  else process.env.JEVO_LEDGER = previousLedger;
   if (previousTypesafeKey === undefined) delete process.env.TYPESAFE_API_KEY;
   else process.env.TYPESAFE_API_KEY = previousTypesafeKey;
   resetQuotaCache();

@@ -1,5 +1,5 @@
 {
-  "name": "jevonian",
+  "name": "jevo",
   "version": "0.3.0",
   "private": false,
   "description": "Local-first model router for coding agents: one endpoint, automatic model selection, cache-aware session stickiness.",
@@ -8,18 +8,12 @@
     "url": "https://github.com/kazuma761/Jevo-autorouting/issues"
   },
   "license": "AGPL-3.0-only",
-  "author": {
-    "name": "xinyao",
-    "email": "hi@xinyao.me"
-  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kazuma761/Jevo-autorouting.git"
   },
-  "funding": "https://github.com/sponsors/xinyao27",
   "bin": {
-    "jevo": "dist/cli.mjs",
-    "jevonian": "dist/cli.mjs"
+    "jevo": "dist/cli.mjs"
   },
   "files": [
     "dist",
@@ -40,7 +34,7 @@
     "web:dev": "vp -C web dev",
     "web:build": "vp -C web build",
     "typecheck:web": "tsc -p web/tsconfig.json",
-    "start": "node dist/cli.mjs serve",
+    "start": "node dist/cli.mjs serve --foreground",
     "check": "vp check --fix",
     "lint": "vp lint --fix",
     "fmt": "vp fmt",

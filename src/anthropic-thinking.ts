@@ -162,7 +162,7 @@ function contentText(content: unknown): string {
  * Removes what a model older than the adaptive generation (Haiku 4.5 and earlier) rejects.
  *
  * Claude Code writes each request for the model it thinks it is talking to, and behind
- * `jevonian/auto` that is a current model: adaptive thinking, `output_config.effort`, and a
+ * `jevo/auto` that is a current model: adaptive thinking, `output_config.effort`, and a
  * trailing `role: "system"` message carrying environment context. When the router sends the
  * turn to Haiku 4.5, each of those is a 400 ("adaptive thinking is not supported on this
  * model", "This model does not support the effort parameter", "role 'system' is not supported

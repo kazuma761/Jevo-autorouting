@@ -14,10 +14,10 @@ let previousToken: string | undefined;
 let previousProject: string | undefined;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-catalog-"));
+  dir = mkdtempSync(join(tmpdir(), "jevo-catalog-"));
   previousHome = process.env.CODEX_HOME;
-  previousToken = process.env.JEVONIAN_ANTIGRAVITY_TOKEN;
-  previousProject = process.env.JEVONIAN_ANTIGRAVITY_PROJECT;
+  previousToken = process.env.JEVO_ANTIGRAVITY_TOKEN;
+  previousProject = process.env.JEVO_ANTIGRAVITY_PROJECT;
   process.env.CODEX_HOME = dir;
 });
 
@@ -26,10 +26,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
   if (previousHome === undefined) delete process.env.CODEX_HOME;
   else process.env.CODEX_HOME = previousHome;
-  if (previousToken === undefined) delete process.env.JEVONIAN_ANTIGRAVITY_TOKEN;
-  else process.env.JEVONIAN_ANTIGRAVITY_TOKEN = previousToken;
-  if (previousProject === undefined) delete process.env.JEVONIAN_ANTIGRAVITY_PROJECT;
-  else process.env.JEVONIAN_ANTIGRAVITY_PROJECT = previousProject;
+  if (previousToken === undefined) delete process.env.JEVO_ANTIGRAVITY_TOKEN;
+  else process.env.JEVO_ANTIGRAVITY_TOKEN = previousToken;
+  if (previousProject === undefined) delete process.env.JEVO_ANTIGRAVITY_PROJECT;
+  else process.env.JEVO_ANTIGRAVITY_PROJECT = previousProject;
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -75,8 +75,8 @@ describe("discoverProviderModels for Antigravity", () => {
         },
       }),
     );
-    process.env.JEVONIAN_ANTIGRAVITY_TOKEN = path;
-    process.env.JEVONIAN_ANTIGRAVITY_PROJECT = "proj-1";
+    process.env.JEVO_ANTIGRAVITY_TOKEN = path;
+    process.env.JEVO_ANTIGRAVITY_PROJECT = "proj-1";
     let captured: { url: string; body: unknown; headers: Headers } | undefined;
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
       captured = {

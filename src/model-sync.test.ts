@@ -42,22 +42,22 @@ function config(providers: Provider[]): Config {
 }
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-model-sync-"));
-  previousConfig = process.env.JEVONIAN_CONFIG;
-  previousData = process.env.JEVONIAN_DATA_DIR;
-  previousSync = process.env.JEVONIAN_MODEL_SYNC_STATE;
-  process.env.JEVONIAN_CONFIG = join(dir, "config.json");
-  process.env.JEVONIAN_DATA_DIR = join(dir, "data");
-  process.env.JEVONIAN_MODEL_SYNC_STATE = join(dir, "model-sync.json");
+  dir = mkdtempSync(join(tmpdir(), "jevo-model-sync-"));
+  previousConfig = process.env.JEVO_CONFIG;
+  previousData = process.env.JEVO_DATA_DIR;
+  previousSync = process.env.JEVO_MODEL_SYNC_STATE;
+  process.env.JEVO_CONFIG = join(dir, "config.json");
+  process.env.JEVO_DATA_DIR = join(dir, "data");
+  process.env.JEVO_MODEL_SYNC_STATE = join(dir, "model-sync.json");
 });
 
 afterEach(() => {
-  if (previousConfig === undefined) delete process.env.JEVONIAN_CONFIG;
-  else process.env.JEVONIAN_CONFIG = previousConfig;
-  if (previousData === undefined) delete process.env.JEVONIAN_DATA_DIR;
-  else process.env.JEVONIAN_DATA_DIR = previousData;
-  if (previousSync === undefined) delete process.env.JEVONIAN_MODEL_SYNC_STATE;
-  else process.env.JEVONIAN_MODEL_SYNC_STATE = previousSync;
+  if (previousConfig === undefined) delete process.env.JEVO_CONFIG;
+  else process.env.JEVO_CONFIG = previousConfig;
+  if (previousData === undefined) delete process.env.JEVO_DATA_DIR;
+  else process.env.JEVO_DATA_DIR = previousData;
+  if (previousSync === undefined) delete process.env.JEVO_MODEL_SYNC_STATE;
+  else process.env.JEVO_MODEL_SYNC_STATE = previousSync;
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -207,7 +207,7 @@ describe("runModelSync", () => {
       "manual-pin",
       "gpt-6-sol",
     ]);
-    const written = JSON.parse(readFileSync(process.env.JEVONIAN_CONFIG ?? "", "utf8")) as {
+    const written = JSON.parse(readFileSync(process.env.JEVO_CONFIG ?? "", "utf8")) as {
       providers: Array<{ models: string[] }>;
     };
     expect(written.providers[0]?.models).toEqual(["gpt-6-astra", "manual-pin", "gpt-6-sol"]);
@@ -253,7 +253,7 @@ describe("parseModelSync", () => {
 describe("loadModelSyncState", () => {
   it("drops malformed provider entries from a hand-edited state file", () => {
     writeFileSync(
-      process.env.JEVONIAN_MODEL_SYNC_STATE ?? "",
+      process.env.JEVO_MODEL_SYNC_STATE ?? "",
       JSON.stringify({
         checkedAt: "2026-09-23T02:00:00.000Z",
         added: 1,

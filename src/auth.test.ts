@@ -94,14 +94,14 @@ describe("resolveProviderAuth", () => {
   let previousDevin: string | undefined;
 
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "jevonian-auth-"));
-    previousDevin = process.env.JEVONIAN_DEVIN_CREDENTIALS;
+    dir = mkdtempSync(join(tmpdir(), "jevo-auth-"));
+    previousDevin = process.env.JEVO_DEVIN_CREDENTIALS;
   });
 
   afterEach(() => {
     invalidateOAuthToken("devin");
-    if (previousDevin === undefined) delete process.env.JEVONIAN_DEVIN_CREDENTIALS;
-    else process.env.JEVONIAN_DEVIN_CREDENTIALS = previousDevin;
+    if (previousDevin === undefined) delete process.env.JEVO_DEVIN_CREDENTIALS;
+    else process.env.JEVO_DEVIN_CREDENTIALS = previousDevin;
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -116,7 +116,7 @@ describe("resolveProviderAuth", () => {
   it("returns the raw Devin token without building headers", async () => {
     const path = join(dir, "credentials.toml");
     writeFileSync(path, 'windsurf_api_key = "devin-session-token$abc"\n');
-    process.env.JEVONIAN_DEVIN_CREDENTIALS = path;
+    process.env.JEVO_DEVIN_CREDENTIALS = path;
     const config = parseConfig({
       providers: [
         {
@@ -138,7 +138,7 @@ describe("resolveProviderAuth", () => {
   });
 
   it("surfaces a missing Devin login", async () => {
-    process.env.JEVONIAN_DEVIN_CREDENTIALS = join(dir, "missing.toml");
+    process.env.JEVO_DEVIN_CREDENTIALS = join(dir, "missing.toml");
     const config = parseConfig({
       providers: [
         {

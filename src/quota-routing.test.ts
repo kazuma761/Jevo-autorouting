@@ -15,12 +15,12 @@ let previousLedger: string | undefined;
 let previousBrainKey: string | undefined;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-guard-"));
-  previousData = process.env.JEVONIAN_DATA_DIR;
-  previousLedger = process.env.JEVONIAN_LEDGER;
+  dir = mkdtempSync(join(tmpdir(), "jevo-guard-"));
+  previousData = process.env.JEVO_DATA_DIR;
+  previousLedger = process.env.JEVO_LEDGER;
   previousBrainKey = process.env.TYPESAFE_API_KEY;
-  process.env.JEVONIAN_DATA_DIR = dir;
-  process.env.JEVONIAN_LEDGER = join(dir, "ledger.jsonl");
+  process.env.JEVO_DATA_DIR = dir;
+  process.env.JEVO_LEDGER = join(dir, "ledger.jsonl");
   process.env.TYPESAFE_API_KEY = "test-key";
   resetQuotaCache();
   // A dependable brain: it names the first routing it is offered, so every assertion here is
@@ -43,10 +43,10 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  if (previousData === undefined) delete process.env.JEVONIAN_DATA_DIR;
-  else process.env.JEVONIAN_DATA_DIR = previousData;
-  if (previousLedger === undefined) delete process.env.JEVONIAN_LEDGER;
-  else process.env.JEVONIAN_LEDGER = previousLedger;
+  if (previousData === undefined) delete process.env.JEVO_DATA_DIR;
+  else process.env.JEVO_DATA_DIR = previousData;
+  if (previousLedger === undefined) delete process.env.JEVO_LEDGER;
+  else process.env.JEVO_LEDGER = previousLedger;
   if (previousBrainKey === undefined) delete process.env.TYPESAFE_API_KEY;
   else process.env.TYPESAFE_API_KEY = previousBrainKey;
   resetQuotaCache();
@@ -223,7 +223,7 @@ describe("the quota guard narrows what the brain is offered", () => {
 
     const explicit = await decideRoute({
       config,
-      body: { model: "jevonian/plan", messages: [{ role: "user", content: "hi" }] },
+      body: { model: "jevo/plan", messages: [{ role: "user", content: "hi" }] },
       headers: {},
       store: new SessionStore(60_000),
       kind: "openai",
@@ -322,7 +322,7 @@ describe("the quota guard narrows what the brain is offered", () => {
   });
 
   it("widens an exhausted explicit utility tier instead of pinning the OpenCode haiku probe", async () => {
-    // OpenCode's connection check sends the haiku stand-in → jevonian/utility. When that
+    // OpenCode's connection check sends the haiku stand-in → jevo/utility. When that
     // tier's only provider is spent, aggregated routing must fall across to a healthy one.
     spend("opencode-go", 10);
     const config = parseConfig({
@@ -359,7 +359,7 @@ describe("the quota guard narrows what the brain is offered", () => {
     });
     const decision = await decideRoute({
       config,
-      body: { model: "jevonian/utility", messages: [{ role: "user", content: "hi" }] },
+      body: { model: "jevo/utility", messages: [{ role: "user", content: "hi" }] },
       headers: {},
       store: new SessionStore(60_000),
       kind: "anthropic",
@@ -416,7 +416,7 @@ describe("the quota guard narrows what the brain is offered", () => {
     expect(config.providers.find((p) => p.name === "openrouter")?.type).toBe("both");
     const decision = await decideRoute({
       config,
-      body: { model: "jevonian/utility", messages: [{ role: "user", content: "hi" }] },
+      body: { model: "jevo/utility", messages: [{ role: "user", content: "hi" }] },
       headers: {},
       store: new SessionStore(60_000),
       kind: "anthropic",

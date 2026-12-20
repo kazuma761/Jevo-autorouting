@@ -58,7 +58,7 @@ export function isInferencePath(path: string): boolean {
  * fall through to its normal handling instead of masking the failure.
  */
 export async function proxyAccountProbe(c: Context): Promise<Response | undefined> {
-  const target = process.env.JEVONIAN_CHATGPT_UPSTREAM ?? "https://chatgpt.com";
+  const target = process.env.JEVO_CHATGPT_UPSTREAM ?? "https://chatgpt.com";
 
   let url: URL;
   try {
@@ -104,8 +104,8 @@ export async function proxyNativeCodex(
   body: Uint8Array,
 ): Promise<Response> {
   const chatgptBase =
-    process.env.JEVONIAN_CHATGPT_CODEX_UPSTREAM ?? "https://chatgpt.com/backend-api/codex";
-  const openaiBase = process.env.JEVONIAN_OPENAI_UPSTREAM ?? "https://api.openai.com/v1";
+    process.env.JEVO_CHATGPT_CODEX_UPSTREAM ?? "https://chatgpt.com/backend-api/codex";
+  const openaiBase = process.env.JEVO_OPENAI_UPSTREAM ?? "https://api.openai.com/v1";
 
   const incoming = new URL(c.req.url);
   const path =
@@ -152,7 +152,7 @@ export async function proxyNativeCodex(
       {
         error: {
           message: `Native Codex upstream failed: ${error instanceof Error ? error.message : String(error)}`,
-          type: "jevonian_error",
+          type: "jevo_error",
         },
       },
       502,

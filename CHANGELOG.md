@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
-- Devin subscription provider (`jevonian add devin-subscription`, or the **Devin** preset in the dashboard). Jevo reads the session token that `devin auth login` stores in `~/.local/share/devin/credentials.toml` (`$XDG_DATA_HOME/devin` or `%APPDATA%\devin` when set; override with `JEVONIAN_DEVIN_CREDENTIALS`) and talks to Devin's Connect-RPC API directly (`type: "devin"`, `oauthSource: "devin"`). Models are discovered via `GetCliModelConfigs` — only the models your plan unlocks are listed, so the Free plan offers just `swe-1-6-slow` — and live quota shows Devin's daily and weekly windows from `GetUserStatus`. The token does not expire; if Devin rejects it, run `devin auth login` again and Jevo picks up the new one on the next request.
+- Devin subscription provider (`jevo add devin-subscription`, or the **Devin** preset in the dashboard). Jevo reads the session token that `devin auth login` stores in `~/.local/share/devin/credentials.toml` (`$XDG_DATA_HOME/devin` or `%APPDATA%\devin` when set; override with `JEVO_DEVIN_CREDENTIALS`) and talks to Devin's Connect-RPC API directly (`type: "devin"`, `oauthSource: "devin"`). Models are discovered via `GetCliModelConfigs` — only the models your plan unlocks are listed, so the Free plan offers just `swe-1-6-slow` — and live quota shows Devin's daily and weekly windows from `GetUserStatus`. The token does not expire; if Devin rejects it, run `devin auth login` again and Jevo picks up the new one on the next request.
 
 ### Fixed
 
@@ -48,14 +48,14 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
-- Transient upstream failures are retried instead of failing the turn: a dropped socket, a DNS blip, or a gateway `500`/`502`/`503`/`504` during the model call is repeated up to twice (`250ms`→`500ms` with jitter). The routing brain call and OAuth token refreshes retry the same way, so one flaky link no longer costs a whole turn before a model is even asked. A recovered turn records `retries` in the ledger, returns `x-jevonian-retries`, and shows **network retries** in the log detail. Tune with `JEVONIAN_UPSTREAM_RETRIES` (`0` disables, capped at `5`). A `429` still goes to quota failover rather than being repeated against the same host, and a `4xx` is never retried.
+- Transient upstream failures are retried instead of failing the turn: a dropped socket, a DNS blip, or a gateway `500`/`502`/`503`/`504` during the model call is repeated up to twice (`250ms`→`500ms` with jitter). The routing brain call and OAuth token refreshes retry the same way, so one flaky link no longer costs a whole turn before a model is even asked. A recovered turn records `retries` in the ledger, returns `x-jevo-retries`, and shows **network retries** in the log detail. Tune with `JEVO_UPSTREAM_RETRIES` (`0` disables, capped at `5`). A `429` still goes to quota failover rather than being repeated against the same host, and a `4xx` is never retried.
 - Claude live quota now surfaces model-scoped weekly limits (for example a Fable-only window) alongside the shared 5h/7d pools. Scoped windows are labeled in the dashboard for visibility but never gate routing on their own — a spent scoped pool does not drop the rest of the Claude account.
 
 ## [0.1.5] - 2026-09-23
 
 ### Added
 
-- Provider model auto-sync: while `serve` runs, Jevo periodically discovers each provider's live model list and appends new ids to config (never removes or reorders). On by default for Codex, Claude Code, and Antigravity subscriptions; API-key and reseller providers opt in with `syncModels: true` (or opt any provider out with `false`). Deliberate removals stick via `excludeModels`, from the dashboard and from re-running `jevonian add`. Dashboard **Sync now**, `jevonian models --sync`, and `POST /api/model-sync/run` trigger a pass immediately. An empty auto-derived `plan` routing may fall back to an unpriced configured model so a brand-new flagship is reachable before models.dev prices it; cheap routings never pick an unpriced model.
+- Provider model auto-sync: while `serve` runs, Jevo periodically discovers each provider's live model list and appends new ids to config (never removes or reorders). On by default for Codex, Claude Code, and Antigravity subscriptions; API-key and reseller providers opt in with `syncModels: true` (or opt any provider out with `false`). Deliberate removals stick via `excludeModels`, from the dashboard and from re-running `jevo add`. Dashboard **Sync now**, `jevo models --sync`, and `POST /api/model-sync/run` trigger a pass immediately. An empty auto-derived `plan` routing may fall back to an unpriced configured model so a brand-new flagship is reachable before models.dev prices it; cheap routings never pick an unpriced model.
 - Responses clients (Codex CLI, ChatGPT Desktop) can route to Anthropic-only hosts such as a Claude Pro/Max subscription, bridged through Chat Completions → Anthropic Messages and back (streaming included).
 - Chat Completions clients can route to Anthropic-only hosts. When a model is available both on its official host and a reseller, the official host now wins routing.
 
@@ -72,7 +72,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
-- Soft routing evidence from models.dev benchmarks (SWE-Bench, Terminal-Bench, and related boards). Scores cache locally for 12 hours, refresh with `jevonian refresh`, and only attach when a model has data — missing benchmarks never bias selection.
+- Soft routing evidence from models.dev benchmarks (SWE-Bench, Terminal-Bench, and related boards). Scores cache locally for 12 hours, refresh with `jevo refresh`, and only attach when a model has data — missing benchmarks never bias selection.
 
 ### Fixed
 
@@ -126,13 +126,13 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
-- `jevonian update` now installs through the npm next to the running Node binary and pins the fetched version, then verifies the on-disk package. PATH shims (for example vite-plus `vp`) could previously install into a different Node prefix while the CLI still reported success, so a restart kept serving the old build.
+- `jevo update` now installs through the npm next to the running Node binary and pins the fetched version, then verifies the on-disk package. PATH shims (for example vite-plus `vp`) could previously install into a different Node prefix while the CLI still reported success, so a restart kept serving the old build.
 
 ## [0.0.2] - 2026-09-22
 
 ### Added
 
-- Bare `jevonian` on macOS now installs a LaunchAgent, so the proxy keeps serving through terminal exits and reboots. `jevonian status` and `jevonian stop` inspect and stop it.
+- Bare `jevo` on macOS now installs a LaunchAgent, so the proxy keeps serving through terminal exits and reboots. `jevo status` and `jevo stop` inspect and stop it.
 
 ### Changed
 
@@ -148,10 +148,10 @@ All notable changes to this project are documented in this file.
 
 - Initial public release of Jevo, a local-first model router for coding agents
 - OpenAI Chat Completions, Anthropic Messages, and OpenAI Responses proxy surfaces on one endpoint
-- Automatic phase routing (`jevonian/auto`) via TypeSafe Jev brain channels, plus explicit route aliases
+- Automatic phase routing (`jevo/auto`) via TypeSafe Jev brain channels, plus explicit route aliases
 - Provider presets, subscription OAuth refresh (Claude Code / Codex / Antigravity), and live quota awareness
 - Local dashboard with providers, routing, keys, activity, logs, and client helpers
-- Registry-based update checks, `jevonian update`, and dashboard install-and-restart
+- Registry-based update checks, `jevo update`, and dashboard install-and-restart
 - Manual release skill under `.agents/skills/release` (GitHub release first; npm publish is explicit)
 
 ### Changed

@@ -1,24 +1,24 @@
 # CLI
 
-Every command works against the same `~/.config/jevonian/config.json` the dashboard edits.
+Every command works against the same `~/.config/jevo/config.json` the dashboard edits.
 
-- `jevonian` / `jevonian serve` — start the local proxy (default). On macOS this installs a LaunchAgent, keeps it running in the background, and returns; on other platforms it serves in the foreground. Use `--foreground` for an attached process on macOS
-- `jevonian stop [--uninstall]` — stop the macOS background service (`--uninstall` also removes the LaunchAgent)
-- `jevonian status` — LaunchAgent state, pid, and recent serve log (macOS)
-- `jevonian init` — setup wizard for the first provider (non-interactive: writes an example config)
-- `jevonian add [provider]` — add or update a provider; interactive picker, live model discovery, auto tiers
-- `jevonian providers` — list configured providers with key source and model count
-- `jevonian remove <provider> [--keep-key]` — remove a provider and its stored key
-- `jevonian report` — spend, cache hit rate, brain-decided turns, and savings vs the baseline model
-- `jevonian doctor [--network]` — config, providers, tiers, ledger, catalog, pricing health
-- `jevonian models [--refresh]` — discovered models per provider (hits each provider's `/models`)
-- `jevonian models --sync` — append newly discovered model ids into `config.json` (same pass `serve` runs in the background)
-- `jevonian pricing [--refresh]` — price table source and size; `--refresh` pulls from models.dev
-- `jevonian quota [--refresh]` — per-provider quota windows, reset times, and 30-day spend
-- `jevonian update [--check]` — check for or install the latest release through the detected package manager
-- `jevonian launch claude [--model M] [--] [args…]` — run Claude Code through Jevo (Ollama-style env remap)
+- `jevo` / `jevo serve` — start the local proxy (default). On macOS this installs a LaunchAgent; on Linux and Windows it starts a detached background process (pid in `~/.local/share/jevo/serve.pid`). Either way it returns once the router answers. Use `--foreground` for an attached process (systemd units, containers, `pnpm dev`)
+- `jevo stop [--uninstall]` — stop the background router (on macOS, `--uninstall` also removes the LaunchAgent)
+- `jevo status` — background state (the LaunchAgent on macOS), pid, and recent serve log
+- `jevo init` — setup wizard for the first provider (non-interactive: writes an example config)
+- `jevo add [provider]` — add or update a provider; interactive picker, live model discovery, auto tiers
+- `jevo providers` — list configured providers with key source and model count
+- `jevo remove <provider> [--keep-key]` — remove a provider and its stored key
+- `jevo report` — spend, cache hit rate, brain-decided turns, and savings vs the baseline model
+- `jevo doctor [--network]` — config, providers, tiers, ledger, catalog, pricing health
+- `jevo models [--refresh]` — discovered models per provider (hits each provider's `/models`)
+- `jevo models --sync` — append newly discovered model ids into `config.json` (same pass `serve` runs in the background)
+- `jevo pricing [--refresh]` — price table source and size; `--refresh` pulls from models.dev
+- `jevo quota [--refresh]` — per-provider quota windows, reset times, and 30-day spend
+- `jevo update [--check]` — check for or install the latest release through the detected package manager
+- `jevo launch claude [--model M] [--] [args…]` — run Claude Code through Jevo (Ollama-style env remap)
 
-`serve` also accepts `--tunnel` and `--no-tunnel` to force the public endpoint on or off for that run (these imply foreground on macOS); see [tunnel.md](tunnel.md). Background serve logs to `~/.local/share/jevonian/serve.log`.
+`serve` also accepts `--tunnel` and `--no-tunnel` to force the public endpoint on or off for that run (these imply foreground on macOS); see [tunnel.md](tunnel.md). Background serve logs to `~/.local/share/jevo/serve.log`.
 
 ### Claude Code
 
@@ -26,8 +26,8 @@ Same approach as `ollama launch claude`: point Claude Code at the local Anthropi
 
 ```bash
 # one-shot (does not change ~/.claude/settings.json)
-jevonian launch claude
-jevonian launch claude --model jevonian/auto -- -p "summarize this repo"
+jevo launch claude
+jevo launch claude --model jevo/auto -- -p "summarize this repo"
 
 # or Connect Claude on the Clients page — writes Desktop + ~/.claude/settings.json
 # so both the app and a plain `claude` keep using Jevo until you Restore

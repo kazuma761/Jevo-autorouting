@@ -28,7 +28,7 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 function webDir(): string {
-  return process.env.JEVONIAN_WEB_DIR ?? join(dirname(fileURLToPath(import.meta.url)), "web");
+  return process.env.JEVO_WEB_DIR ?? join(dirname(fileURLToPath(import.meta.url)), "web");
 }
 
 function serveWebFile(path: string): Response | undefined {
@@ -48,25 +48,25 @@ function serveWebFile(path: string): Response | undefined {
  * It advertises what it serves rather than everything its providers happen to carry.
  * A client that discovers models — ChatGPT Desktop's picker does — turns a provider-level
  * list into its own suggestions, which is how `gpt-6-astra`, `deepseek-v4-1-flash` and
- * `gemini-3-8-flash` ended up on a picker that was meant to offer `jevonian/auto`. With
+ * `gemini-3-8-flash` ended up on a picker that was meant to offer `jevo/auto`. With
  * routing on, the aliases are the surface. A caller that sends a specific provider id is
  * still routed, so this is only the advertised list; the full catalog remains on the
  * dashboard, which is where picking a raw model belongs.
  */
 export function modelsPayload(config: Config): Array<Record<string, unknown>> {
-  return clientModels(config).map((id) => ({ id, object: "model", owned_by: "jevonian" }));
+  return clientModels(config).map((id) => ({ id, object: "model", owned_by: "jevo" }));
 }
 
 /**
  * The model list in whichever dialect the caller speaks.
  *
- * `jevonian/*` is the whole point of the proxy, so the OpenAI shape is the
+ * `jevo/*` is the whole point of the proxy, so the OpenAI shape is the
  * default. A gateway client (Claude Desktop's third-party mode) parses the
  * Anthropic page instead, and identifies itself with `anthropic-version`.
  */
 function modelsResponse(config: Config, headers: Headers): Record<string, unknown> {
   // Claude Desktop's gateway picker only understands Claude stand-in ids. Feed it
-  // the desktop inject list (jevonian/auto) so one slot covers Auto routing.
+  // the desktop inject list (jevo/auto) so one slot covers Auto routing.
   if (isClaudeGatewayRequest(headers)) return claudeGatewayModels(desktopModels(config));
   return { object: "list", data: modelsPayload(config) };
 }
@@ -326,7 +326,7 @@ export function createApp(state: AppState, store: SessionStore): Hono<AppEnv> {
   app.get("*", (c) => {
     const path = c.req.path;
     if (path.startsWith("/api") || path.startsWith("/v1")) return c.notFound();
-    const webDev = process.env.JEVONIAN_WEB_DEV;
+    const webDev = process.env.JEVO_WEB_DEV;
     if (webDev) return c.redirect(`${webDev.replace(/\/+$/, "")}${path}`);
     const file = serveWebFile(path);
     if (file) return file;

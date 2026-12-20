@@ -14,12 +14,12 @@ let dir = "";
 const saved: Record<string, string | undefined> = {};
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-effortlog-"));
-  for (const key of ["JEVONIAN_DATA_DIR", "JEVONIAN_LEDGER", "TYPESAFE_API_KEY"]) {
+  dir = mkdtempSync(join(tmpdir(), "jevo-effortlog-"));
+  for (const key of ["JEVO_DATA_DIR", "JEVO_LEDGER", "TYPESAFE_API_KEY"]) {
     saved[key] = process.env[key];
   }
-  process.env.JEVONIAN_DATA_DIR = dir;
-  process.env.JEVONIAN_LEDGER = join(dir, "ledger.jsonl");
+  process.env.JEVO_DATA_DIR = dir;
+  process.env.JEVO_LEDGER = join(dir, "ledger.jsonl");
   process.env.TYPESAFE_API_KEY = "test-key";
   resetQuotaCache();
 });
@@ -194,7 +194,7 @@ describe("the ledger records the thinking level actually sent", () => {
   it("reports the level on the response headers too", async () => {
     stub("medium");
     const { response } = await send({});
-    expect(response.headers.get("x-jevonian-effort")).toBe("medium");
+    expect(response.headers.get("x-jevo-effort")).toBe("medium");
   });
 });
 
@@ -230,7 +230,7 @@ it("feeds successful upstream cache usage into the next routing consultation", a
     success: true,
   });
   const second = await request();
-  expect(second.headers.get("x-jevonian-cache-state")).toBe("hot");
+  expect(second.headers.get("x-jevo-cache-state")).toBe("hot");
   expect(JSON.stringify(states.at(-1))).toContain('"observedHitRatio":0.8');
   expect(
     readRecords()

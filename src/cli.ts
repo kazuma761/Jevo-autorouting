@@ -5,7 +5,9 @@ import { serve } from "@hono/node-server";
 
 import type { AppState } from "./admin";
 import { brainCredentialName, findJevChannel } from "./brain";
-import { openBrowserOnce } from "./browser";
+import { launchBrowser, openBrowserOnce } from "./browser";
+import { backgroundStatus, recordBackgroundPid, stopBackground } from "./background";
+import { VonManager } from "./von";
 import { catalogPath, discoverProviderModels, loadCatalog, refreshCatalog } from "./catalog";
 import { catalogStatus, refreshCatalogCaches, scheduleCatalogSync } from "./catalog-sync";
 import {
@@ -302,7 +304,7 @@ async function doctor(network: boolean): Promise<void> {
   console.log(`config:  ${configPath()}`);
   const config = loadConfig();
   if (!config) {
-    console.log("         missing — run `jevonian` and configure everything in the web UI");
+    console.log("         missing — run `jevo` and configure everything in the web UI");
     return;
   }
   const pricing = initPricing();
@@ -310,7 +312,7 @@ async function doctor(network: boolean): Promise<void> {
   console.log(`ledger:  ${ledgerPath()} (${readRecords().length} records)`);
   console.log(`catalog: ${catalogPath()} (${loadCatalog().length} providers cached)`);
   console.log(
-    `pricing: ${pricing.source} (${pricing.models} models)${pricing.source === "bundled-fallback" ? " — run `jevonian pricing --refresh`" : ""}`,
+    `pricing: ${pricing.source} (${pricing.models} models)${pricing.source === "bundled-fallback" ? " — run `jevo pricing --refresh`" : ""}`,
   );
   console.log("");
   for (const provider of config.providers) {
@@ -368,9 +370,12 @@ async function doctor(network: boolean): Promise<void> {
     console.log("identity (same model, different ids):");
     for (const line of lines) console.log(line);
   }
+  console.log(
+    `  mode:    ${config.brainMode === "offline" ? `offline (Von on 127.0.0.1:${config.von.port})` : "online"}`,
+  );
   const brains = config.routing.brains;
   if (brains.length === 0) {
-    console.log("  brains:  (none) — jevonian/auto is disabled until one is configured");
+    console.log("  brains:  (none) — jevo/auto is disabled until one is configured");
   } else {
     console.log(`  brains:  ${brains.length} configured (tried in order)`);
     for (const [index, brain] of brains.entries()) {
@@ -415,7 +420,7 @@ async function doctor(network: boolean): Promise<void> {
 async function models(refresh: boolean, sync = false): Promise<void> {
   const config = loadConfig();
   if (!config || config.providers.length === 0) {
-    console.error("No providers configured. Run `jevonian` and add one in the web UI.");
+    console.error("No providers configured. Run `jevo` and add one in the web UI.");
     process.exit(1);
   }
   if (sync) {
@@ -447,7 +452,7 @@ async function models(refresh: boolean, sync = false): Promise<void> {
   }
   const entries = refresh ? await refreshCatalog(config) : loadCatalog();
   if (entries.length === 0) {
-    console.log("No catalog yet. Run `jevonian models --refresh`.");
+    console.log("No catalog yet. Run `jevo models --refresh`.");
     return;
   }
   for (const entry of entries) {
@@ -483,7 +488,7 @@ async function pricing(refresh: boolean): Promise<void> {
   console.log(`pricing source: ${info.source} (${info.models} models)`);
   const status = catalogStatus();
   console.log(
-    `leaderboard: ${status.leaderboard.present ? `fresh=${status.leaderboard.fresh} models=${status.leaderboard.models} boards=${status.leaderboard.boards.length} fetchedAt=${status.leaderboard.fetchedAt ?? "unknown"}` : "missing (run jevonian refresh)"}`,
+    `leaderboard: ${status.leaderboard.present ? `fresh=${status.leaderboard.fresh} models=${status.leaderboard.models} boards=${status.leaderboard.boards.length} fetchedAt=${status.leaderboard.fetchedAt ?? "unknown"}` : "missing (run jevo refresh)"}`,
   );
 }
 
@@ -565,7 +570,7 @@ async function addProvider(): Promise<void> {
   }
   if (!id) {
     console.error(
-      "Usage: jevonian add <provider> [--key K] [--env NAME] [--models a,b] [--base-url URL] [--type openai|anthropic|responses|both|gemini|devin] [--auth oauth --oauth-source claude-code|codex|antigravity|devin|static] [--billing subscription]",
+      "Usage: jevo add <provider> [--key K] [--env NAME] [--models a,b] [--base-url URL] [--type openai|anthropic|responses|both|gemini|devin] [--auth oauth --oauth-source claude-code|codex|antigravity|devin|static] [--billing subscription]",
     );
     process.exit(1);
   }
@@ -763,13 +768,13 @@ async function addProvider(): Promise<void> {
     if (entry.models[0]) console.log(`  ${entry.id}: ${entry.models.join(", ")}`);
   }
   console.log(`config: ${configFile}`);
-  console.log("Next: jevonian serve");
+  console.log("Next: jevo serve");
 }
 
 function listProviders(): void {
   const config = loadConfig();
   if (!config || config.providers.length === 0) {
-    console.log("No providers configured. Run `jevonian add`.");
+    console.log("No providers configured. Run `jevo add`.");
     return;
   }
   for (const provider of config.providers) {
@@ -786,7 +791,7 @@ async function quota(refresh: boolean): Promise<void> {
   initPricing();
   const config = loadConfig();
   if (!config || config.providers.length === 0) {
-    console.log("No providers configured. Run `jevonian add`.");
+    console.log("No providers configured. Run `jevo add`.");
     return;
   }
   const guard = config.routing.quotaGuard;
@@ -828,7 +833,7 @@ async function quota(refresh: boolean): Promise<void> {
 function removeProvider(): void {
   const name = rest[0];
   if (!name) {
-    console.error("Usage: jevonian remove <provider> [--keep-key]");
+    console.error("Usage: jevo remove <provider> [--keep-key]");
     process.exit(1);
   }
   const config = loadConfig();
@@ -852,7 +857,7 @@ async function init(): Promise<void> {
   if (!isInteractive()) {
     const path = writeExampleConfig();
     console.log(`Wrote ${path}`);
-    console.log("Set the API key env var for your provider, then run: jevonian serve");
+    console.log("Set the API key env var for your provider, then run: jevo serve");
     return;
   }
   const config = loadConfig();
@@ -860,35 +865,21 @@ async function init(): Promise<void> {
     console.log(
       `Config already exists at ${configPath()} with ${config.providers.length} providers.`,
     );
-    console.log("Add another with: jevonian add");
+    console.log("Add another with: jevo add");
     return;
   }
   console.log("Welcome to Jevo. Let's add your first provider.");
   await addProvider();
 }
 
-function launchBrowser(url: string): void {
-  try {
-    if (process.platform === "darwin") {
-      spawn("open", [url], { stdio: "ignore", detached: true }).unref();
-    } else if (process.platform === "win32") {
-      spawn("cmd", ["/c", "start", "", url], { stdio: "ignore", detached: true }).unref();
-    } else {
-      spawn("xdg-open", [url], { stdio: "ignore", detached: true }).unref();
-    }
-  } catch {
-    return;
-  }
-}
-
 /**
- * Open the dashboard. Under `pnpm dev` (`JEVONIAN_WEB_DEV`), remember the launch
+ * Open the dashboard. Under `pnpm dev` (`JEVO_WEB_DEV`), remember the launch
  * so `tsx watch` restarts reuse the existing tab instead of stacking a new one
- * on every edit. Plain `jevonian serve` still opens every time.
+ * on every edit. Plain `jevo serve` still opens every time.
  */
 function openBrowser(url: string): void {
-  if ("no-open" in flags || process.env.JEVONIAN_NO_OPEN) return;
-  const watch = Boolean(process.env.JEVONIAN_WEB_DEV);
+  if ("no-open" in flags || process.env.JEVO_NO_OPEN) return;
+  const watch = Boolean(process.env.JEVO_WEB_DEV);
   const result = openBrowserOnce(url, {
     ...(watch ? { statePath: browserStatePath() } : {}),
     launch: launchBrowser,
@@ -904,7 +895,7 @@ async function launchCommand(argv: string[]): Promise<void> {
   const passthrough = dash === -1 ? [] : argv.slice(dash + 1);
   const target = head[0];
   if (target !== "claude" && target !== "claude-code") {
-    console.log("Usage: jevonian launch claude [--model M] [--] [claude args...]");
+    console.log("Usage: jevo launch claude [--model M] [--] [claude args...]");
     process.exit(1);
   }
 
@@ -912,7 +903,7 @@ async function launchCommand(argv: string[]): Promise<void> {
   const config = loadConfig();
   if (!config) {
     console.error(
-      `No config at ${configPath()}. Run \`jevonian init\` or \`jevonian serve\` first.`,
+      `No config at ${configPath()}. Run \`jevo init\` or \`jevo serve\` first.`,
     );
     process.exit(1);
   }
@@ -920,6 +911,15 @@ async function launchCommand(argv: string[]): Promise<void> {
   const models = claudeCodeModels(config);
   if (models.length === 0) {
     console.error("Configure at least one routed model before launching Claude Code.");
+    process.exit(1);
+  }
+
+  // `jevo-claude` should just work: start the router when nothing answers on its port.
+  const { ensureRouterRunning } = await import("./setup");
+  if (!(await ensureRouterRunning(config, { keepInstalled: true }))) {
+    console.error(
+      `Jevo is not answering on http://127.0.0.1:${config.listen.port}/. Start it with \`jevo\` and check \`jevo status\`.`,
+    );
     process.exit(1);
   }
 
@@ -1000,10 +1000,22 @@ function printServiceStatus(): void {
   }
 }
 
+function printBackgroundStatus(): void {
+  const status = backgroundStatus();
+  console.log(`running: ${status.running ? "yes" : "no"}`);
+  if (status.pid) console.log(`pid:     ${status.pid}`);
+  console.log(`log:     ${status.logPath}`);
+  const tail = readServeLogTail(12);
+  if (tail) {
+    console.log("");
+    console.log("recent log:");
+    console.log(tail);
+  }
+}
+
 async function stopCommand(): Promise<void> {
   if (process.platform !== "darwin") {
-    console.error("Background service control is only available on macOS.");
-    process.exitCode = 1;
+    console.log(stopBackground() ? "stopped" : "Jevo was not running in the background.");
     return;
   }
   try {
@@ -1022,7 +1034,8 @@ async function stopCommand(): Promise<void> {
 }
 
 async function statusCommand(): Promise<void> {
-  printServiceStatus();
+  if (process.platform === "darwin") printServiceStatus();
+  else printBackgroundStatus();
 }
 
 async function main(): Promise<void> {
@@ -1066,6 +1079,15 @@ async function main(): Promise<void> {
     await skillRouteCommand();
   } else if (command === "launch") {
     await launchCommand(process.argv.slice(3));
+  } else if (command === "setup") {
+    const { setupCommand } = await import("./setup");
+    await setupCommand(flags);
+  } else if (command === "mode") {
+    const { modeCommand } = await import("./setup");
+    await modeCommand(rest[0]);
+  } else if (command === "von") {
+    const { vonCommand } = await import("./setup");
+    await vonCommand(rest[0]);
   } else if (command === "serve") {
     // macOS default: install/start a LaunchAgent and exit. Foreground only when
     // launchd is already driving us, or the user asked for it / one-shot flags.
@@ -1073,7 +1095,6 @@ async function main(): Promise<void> {
       isManagedByLaunchd() ||
       "foreground" in flags ||
       "fg" in flags ||
-      process.platform !== "darwin" ||
       "tunnel" in flags ||
       "no-tunnel" in flags;
     if (!foreground) {
@@ -1105,7 +1126,7 @@ async function main(): Promise<void> {
     for (const provider of config.providers) {
       if (apiKeySource(provider) === "none") {
         console.error(
-          `warning: provider "${provider.name}" has no API key. Run \`jevonian add ${provider.name}\`.`,
+          `warning: provider "${provider.name}" has no API key. Run \`jevo add ${provider.name}\`.`,
         );
       }
     }
@@ -1134,6 +1155,9 @@ async function main(): Promise<void> {
     const lifecycle = new ServerLifecycle();
     const updates = new UpdateManager({ cachePath: updateStatePath() });
     const state: AppState = { config, tunnel, lifecycle, updates };
+    // After `state` exists: the manager reads the live config on construction and later.
+    const von = new VonManager(() => state.config);
+    state.von = von;
     // Vendor model lists change between releases. Discovery appends what it finds so a new id
     // becomes routable without re-running setup; it never removes or reorders.
     scheduleModelSync({
@@ -1173,7 +1197,7 @@ async function main(): Promise<void> {
       const child = spawn(process.execPath, [entry, ...process.argv.slice(2)], {
         detached: true,
         stdio: "inherit",
-        env: { ...process.env, JEVONIAN_NO_OPEN: "1" },
+        env: { ...process.env, JEVO_NO_OPEN: "1" },
       });
       child.unref();
       process.exit(0);
@@ -1207,12 +1231,12 @@ async function main(): Promise<void> {
       { fetch: app.fetch, hostname: config.listen.host, port: config.listen.port },
       (info) => {
         const url = `http://${config.listen.host === "0.0.0.0" ? "127.0.0.1" : config.listen.host}:${info.port}/`;
-        console.log(`jevonian listening on ${url}`);
+        console.log(`jevo listening on ${url}`);
         console.log(
           `providers: ${config.providers.map((provider) => provider.name).join(", ") || "(none) — add one in the web UI"}`,
         );
         console.log(
-          `routing: ${config.routing.mode}${config.routing.mode === "auto" ? ` (models: ${["jevonian/auto", ...config.routing.routings.map((entry) => `jevonian/${entry.id}`)].join(", ")})` : ""}`,
+          `routing: ${config.routing.mode}${config.routing.mode === "auto" ? ` (models: ${["jevo/auto", ...config.routing.routings.map((entry) => `jevo/${entry.id}`)].join(", ")})` : ""}`,
         );
         console.log(`pricing: ${pricingInfo.source} (${pricingInfo.models} models)`);
         // At open: check once. While open: poll hourly; registry is hit at most
@@ -1254,12 +1278,23 @@ async function main(): Promise<void> {
           }, 500);
           poll.unref?.();
         }
+        recordBackgroundPid();
+        console.log(`brain: ${config.brainMode === "offline" ? "offline (Von on this machine)" : "online (Jev)"}`);
+        if (config.brainMode === "offline") {
+          console.log("von: starting (first run installs it and downloads ~3 GB)…");
+          void von
+            .start()
+            .then(() => console.log(`von: answering on 127.0.0.1:${state.config.von.port}`))
+            .catch((error: unknown) =>
+              console.log(`von: ${error instanceof Error ? error.message : String(error)}`),
+            );
+        }
         openBrowser(url);
       },
     );
   } else {
     console.log(
-      "Usage: jevonian [serve|stop|status|add|providers|remove|report|doctor|models|pricing|refresh|quota|update|launch|init]",
+      "Usage: jevo [setup|serve|stop|status|mode|von|add|providers|remove|report|doctor|models|pricing|refresh|quota|update|launch|init]",
     );
     process.exit(1);
   }
@@ -1267,6 +1302,29 @@ async function main(): Promise<void> {
 
 async function ensurePersistentServe(): Promise<void> {
   notifyCachedUpdate();
+  if (process.platform !== "darwin") {
+    // Linux and Windows have no launchd: a detached `serve --foreground` with a pid file.
+    const config = loadConfig() ?? parseConfig({});
+    const url = `http://${config.listen.host === "0.0.0.0" ? "127.0.0.1" : config.listen.host}:${config.listen.port}/`;
+    const { ensureRouterRunning } = await import("./setup");
+    const before = backgroundStatus().running;
+    if (!(await ensureRouterRunning(config))) {
+      console.error(`Jevo did not start. Its log: ${backgroundStatus().logPath}`);
+      console.error("Run it in this terminal to see why: jevo serve --foreground");
+      process.exitCode = 1;
+      return;
+    }
+    const status = backgroundStatus();
+    console.log(before ? "Jevo is already running in the background." : "Jevo is now running in the background.");
+    console.log(`dashboard: ${url}`);
+    if (status.pid) console.log(`pid:       ${status.pid}`);
+    console.log(`log:       ${status.logPath}`);
+    console.log("stop:      jevo stop");
+    console.log("status:    jevo status");
+    console.log("foreground: jevo serve --foreground");
+    openBrowser(url);
+    return;
+  }
   try {
     const { status, action } = ensureService();
     const config = loadConfig() ?? parseConfig({});
@@ -1278,13 +1336,13 @@ async function ensurePersistentServe(): Promise<void> {
     console.log(`dashboard: ${url}`);
     if (status.pid) console.log(`pid:       ${status.pid}`);
     console.log(`log:       ${status.logPath}`);
-    console.log("stop:      jevonian stop");
-    console.log("status:    jevonian status");
-    console.log("foreground: jevonian --foreground");
+    console.log("stop:      jevo stop");
+    console.log("status:    jevo status");
+    console.log("foreground: jevo --foreground");
     openBrowser(url);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
-    console.error("Could not start the background service. Try `jevonian --foreground`.");
+    console.error("Could not start the background service. Try `jevo --foreground`.");
     process.exitCode = 1;
   }
 }

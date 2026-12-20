@@ -27,23 +27,23 @@ let previousData: string | undefined;
 let previousLedger: string | undefined;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-quota-"));
-  previousData = process.env.JEVONIAN_DATA_DIR;
-  previousLedger = process.env.JEVONIAN_LEDGER;
-  process.env.JEVONIAN_DATA_DIR = dir;
-  process.env.JEVONIAN_LEDGER = join(dir, "ledger.jsonl");
+  dir = mkdtempSync(join(tmpdir(), "jevo-quota-"));
+  previousData = process.env.JEVO_DATA_DIR;
+  previousLedger = process.env.JEVO_LEDGER;
+  process.env.JEVO_DATA_DIR = dir;
+  process.env.JEVO_LEDGER = join(dir, "ledger.jsonl");
   resetQuotaCache();
   const tokenPath = join(dir, "antigravity.json");
   writeFileSync(tokenPath, JSON.stringify({ token: { access_token: "test-quota-token" } }));
-  vi.stubEnv("JEVONIAN_ANTIGRAVITY_TOKEN", tokenPath);
-  vi.stubEnv("JEVONIAN_ANTIGRAVITY_PROJECT", "test-project");
+  vi.stubEnv("JEVO_ANTIGRAVITY_TOKEN", tokenPath);
+  vi.stubEnv("JEVO_ANTIGRAVITY_PROJECT", "test-project");
 });
 
 afterEach(() => {
-  if (previousData === undefined) delete process.env.JEVONIAN_DATA_DIR;
-  else process.env.JEVONIAN_DATA_DIR = previousData;
-  if (previousLedger === undefined) delete process.env.JEVONIAN_LEDGER;
-  else process.env.JEVONIAN_LEDGER = previousLedger;
+  if (previousData === undefined) delete process.env.JEVO_DATA_DIR;
+  else process.env.JEVO_DATA_DIR = previousData;
+  if (previousLedger === undefined) delete process.env.JEVO_LEDGER;
+  else process.env.JEVO_LEDGER = previousLedger;
   resetQuotaCache();
   rmSync(dir, { recursive: true, force: true });
   vi.unstubAllGlobals();
@@ -635,7 +635,7 @@ describe("quota headers", () => {
         tokens: { access_token: "codex-test-token", account_id: "acct_1" },
       }),
     );
-    vi.stubEnv("JEVONIAN_CODEX_AUTH", authPath);
+    vi.stubEnv("JEVO_CODEX_AUTH", authPath);
     const config = parseConfig({
       providers: [
         {
@@ -694,7 +694,7 @@ describe("quota headers", () => {
         tokens: { access_token: "codex-test-token", account_id: "acct_1" },
       }),
     );
-    vi.stubEnv("JEVONIAN_CODEX_AUTH", authPath);
+    vi.stubEnv("JEVO_CODEX_AUTH", authPath);
     writeFileSync(
       quotaStatePath(),
       JSON.stringify({
@@ -759,7 +759,7 @@ describe("quota headers", () => {
         },
       }),
     );
-    vi.stubEnv("JEVONIAN_CLAUDE_CREDENTIALS", authPath);
+    vi.stubEnv("JEVO_CLAUDE_CREDENTIALS", authPath);
     return parseConfig({
       providers: [
         {

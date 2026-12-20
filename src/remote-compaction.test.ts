@@ -13,12 +13,12 @@ let dir = "";
 const saved: Record<string, string | undefined> = {};
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-compact-"));
-  for (const key of ["JEVONIAN_DATA_DIR", "JEVONIAN_LEDGER"]) {
+  dir = mkdtempSync(join(tmpdir(), "jevo-compact-"));
+  for (const key of ["JEVO_DATA_DIR", "JEVO_LEDGER"]) {
     saved[key] = process.env[key];
   }
-  process.env.JEVONIAN_DATA_DIR = dir;
-  process.env.JEVONIAN_LEDGER = join(dir, "ledger.jsonl");
+  process.env.JEVO_DATA_DIR = dir;
+  process.env.JEVO_LEDGER = join(dir, "ledger.jsonl");
 });
 
 afterEach(() => {
@@ -90,7 +90,7 @@ describe("Codex remote compaction v2", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: "jevonian/auto",
+        model: "jevo/auto",
         stream: true,
         input: [
           {
@@ -208,7 +208,7 @@ describe("Codex remote compaction v2", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: "jevonian/auto",
+        model: "jevo/auto",
         stream: true,
         input: [{ type: "compaction_trigger" }],
       }),

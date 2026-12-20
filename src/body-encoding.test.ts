@@ -10,7 +10,7 @@ const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 describe("decodeBody", () => {
   it("passes an unencoded body through untouched", () => {
     // The common case: ordinary curl and SDK traffic sends plain JSON.
-    const raw = encode('{"model":"jevonian/auto"}');
+    const raw = encode('{"model":"jevo/auto"}');
     expect(decodeBody(raw, undefined)).toEqual(raw);
     expect(decodeBody(raw, "")).toEqual(raw);
     expect(decodeBody(raw, "identity")).toEqual(raw);
@@ -19,7 +19,7 @@ describe("decodeBody", () => {
   it("decompresses a zstd body", () => {
     // Codex compresses /v1/responses with zstd; parsing those bytes directly is
     // what produced "Invalid JSON body".
-    const json = '{"model":"jevonian/auto","input":"hi"}';
+    const json = '{"model":"jevo/auto","input":"hi"}';
     expect(decode(decodeBody(zstdCompressSync(encode(json)), "zstd"))).toBe(json);
   });
 

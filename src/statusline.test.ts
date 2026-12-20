@@ -19,7 +19,7 @@ const session = (id: string) =>
 
 const routed = (id: string, extra: Partial<StatusRecord> = {}): StatusRecord => ({
   session: session(id),
-  requestedModel: "jevonian/auto",
+  requestedModel: "jevo/auto",
   model: "claude-haiku-4-5",
   phase: "chat",
   routed: true,
@@ -44,7 +44,7 @@ describe("latestForSession", () => {
   it("prefers Jev's decision over a later background call pinned to a routing", () => {
     const records = [
       routed("a", { model: "claude-opus-5-5", phase: "plan" }),
-      { session: session("a"), requestedModel: "jevonian/utility", model: "claude-haiku-4-5" },
+      { session: session("a"), requestedModel: "jevo/utility", model: "claude-haiku-4-5" },
       { kind: "brain", session: session("a") },
     ];
     expect(latestForSession(records, "a")?.model).toBe("claude-opus-5-5");

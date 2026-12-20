@@ -42,19 +42,19 @@ function seedIdentities() {
 }
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-identity-"));
-  previousData = process.env.JEVONIAN_DATA_DIR ?? "";
-  previousConfig = process.env.JEVONIAN_CONFIG ?? "";
-  process.env.JEVONIAN_DATA_DIR = dir;
-  delete process.env.JEVONIAN_CONFIG;
+  dir = mkdtempSync(join(tmpdir(), "jevo-identity-"));
+  previousData = process.env.JEVO_DATA_DIR ?? "";
+  previousConfig = process.env.JEVO_CONFIG ?? "";
+  process.env.JEVO_DATA_DIR = dir;
+  delete process.env.JEVO_CONFIG;
   seedIdentities();
 });
 
 afterEach(() => {
-  if (previousData) process.env.JEVONIAN_DATA_DIR = previousData;
-  else delete process.env.JEVONIAN_DATA_DIR;
-  if (previousConfig) process.env.JEVONIAN_CONFIG = previousConfig;
-  else delete process.env.JEVONIAN_CONFIG;
+  if (previousData) process.env.JEVO_DATA_DIR = previousData;
+  else delete process.env.JEVO_DATA_DIR;
+  if (previousConfig) process.env.JEVO_CONFIG = previousConfig;
+  else delete process.env.JEVO_CONFIG;
   rmSync(dir, { recursive: true, force: true });
 });
 

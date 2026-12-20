@@ -17,7 +17,7 @@ let dir = "";
 let previous = "";
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "jevonian-creds-"));
+  dir = mkdtempSync(join(tmpdir(), "jevo-creds-"));
   previous = process.env.XDG_CONFIG_HOME ?? "";
   process.env.XDG_CONFIG_HOME = dir;
 });
@@ -44,7 +44,7 @@ describe("credentials", () => {
 
   it("ignores malformed credentials files", () => {
     const path = credentialsPath();
-    mkdirSync(join(dir, "jevonian"), { recursive: true });
+    mkdirSync(join(dir, "jevo"), { recursive: true });
     writeFileSync(path, "{ not json");
     expect(getCredential("missing")).toBeUndefined();
     setCredential("deepseek", "sk-test");
@@ -62,7 +62,7 @@ describe("credentials", () => {
       name: "deepseek",
       type: "openai",
       baseUrl: "http://127.0.0.1:1/v1",
-      apiKeyEnv: "JEVONIAN_TEST_UNSET_KEY",
+      apiKeyEnv: "JEVO_TEST_UNSET_KEY",
       auth: "api-key",
       billing: "api",
       models: [],

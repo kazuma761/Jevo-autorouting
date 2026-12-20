@@ -14,7 +14,7 @@ import { resolveApiKey } from "./config";
  * These values are NOT credentials. They are only accepted from a loopback
  * peer and never authorize access to a tunneled or LAN-facing instance.
  */
-export const LOCAL_CLIENT_KEYS = ["jevonian-local", "ollama-local-codex", "ollama"] as const;
+export const LOCAL_CLIENT_KEYS = ["jevo-local", "ollama-local-codex", "ollama"] as const;
 
 /** True when the request arrived over the loopback interface. */
 export function isLoopbackOrigin(remoteAddress: string | undefined): boolean {
@@ -46,7 +46,7 @@ export interface LocalClientRequest {
  * loopback AND the server being bound to loopback, so neither can ever unlock a
  * tunneled or LAN-facing instance:
  *
- * 1. A sentinel key (`jevonian-local`). Used when Codex had no `auth.json`, so
+ * 1. A sentinel key (`jevo-local`). Used when Codex had no `auth.json`, so
  *    Jevo created one and the client echoes our placeholder back.
  * 2. A ChatGPT account session, identified by the `ChatGPT-Account-ID` header.
  *    This is the normal case once a real login exists: Codex sends the user's

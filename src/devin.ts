@@ -168,7 +168,7 @@ function pbSub(fields: PbField[], num: number): PbField[] | undefined {
 // ─── client identity ────────────────────────────────────────────────────────
 
 function clientVersion(): string {
-  return process.env.JEVONIAN_DEVIN_CLIENT_VERSION?.trim() || DEFAULT_CLIENT_VERSION;
+  return process.env.JEVO_DEVIN_CLIENT_VERSION?.trim() || DEFAULT_CLIENT_VERSION;
 }
 
 function installationIdPath(): string {

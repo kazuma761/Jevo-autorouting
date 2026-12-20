@@ -227,7 +227,7 @@ export function ClientsPage() {
                   <p className="text-sm text-muted-foreground">
                     Connect rewrites Claude Desktop&apos;s gateway profile and Claude Code&apos;s{" "}
                     <span className="font-mono text-xs">~/.claude/settings.json</span>. You can also
-                    run <span className="font-mono text-xs">jevonian launch claude</span> for a
+                    run <span className="font-mono text-xs">jevo launch claude</span> for a
                     one-shot CLI session.
                   </p>
                 ) : null}

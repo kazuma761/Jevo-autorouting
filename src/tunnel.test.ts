@@ -288,7 +288,7 @@ function fakeHost(alive = true): FakeHost {
 }
 
 function recordPath(): string {
-  return join(mkdtempSync(join(tmpdir(), "jevonian-tunnel-")), "tunnel-state.json");
+  return join(mkdtempSync(join(tmpdir(), "jevo-tunnel-")), "tunnel-state.json");
 }
 
 describe("TunnelManager restart adoption", () => {

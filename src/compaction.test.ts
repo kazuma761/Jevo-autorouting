@@ -148,7 +148,7 @@ describe("state fitting", () => {
     expect(outcome.stats.requests).toBeLessThan(1_000);
     expect(outcome.messages[0]?.text).toBe("Keep this first instruction verbatim");
     expect(outcome.messages[1]?.toolUses[0]?.tool_use_id).toBe("call-0");
-    expect(outcome.messages[2]?.toolResults?.[0]?.text).toContain("jevonian truncated");
+    expect(outcome.messages[2]?.toolResults?.[0]?.text).toContain("jevo truncated");
     expect(seen.flatMap((request) => request.questions)).toContain("result_t1");
     expect(seen.flatMap((request) => request.questions)).not.toContain("call_t1");
   });
@@ -342,7 +342,7 @@ describe("decisions", () => {
     // The dropped call takes its result with it, so tool-2 survives as a truncated pair.
     expect(kept[2]?.toolUses[0]?.tool_use_id).toBe("tool-2");
     expect(kept[3]?.toolResults?.[0]?.tool_use_id).toBe("tool-2");
-    expect(kept[3]?.toolResults?.[0]?.text).toMatch(/^x{300}\n\[jevonian truncated 1700 chars/);
+    expect(kept[3]?.toolResults?.[0]?.text).toMatch(/^x{300}\n\[jevo truncated 1700 chars/);
     expect(kept[3]).not.toBe(messages[5]);
     expect(kept[4]).toBe(messages[6]);
     expect(kept[5]?.toolResults?.[0]?.text).toContain("expected 2 to be 3");
@@ -366,12 +366,12 @@ describe("decisions", () => {
 
     const kept = applyDecisions(messages, decisions, calls, 50);
     expect(kept[2]?.toolResults?.[0]?.text).toBe(
-      `${original.slice(0, 50)}\n[jevonian truncated ${total - 50} chars of this tool result; re-run the tool if needed]`,
+      `${original.slice(0, 50)}\n[jevo truncated ${total - 50} chars of this tool result; re-run the tool if needed]`,
     );
 
     const noHead = applyDecisions(messages, decisions, calls, 0);
     expect(noHead[2]?.toolResults?.[0]?.text).toBe(
-      `[jevonian truncated ${total} chars of this tool result; re-run the tool if needed]`,
+      `[jevo truncated ${total} chars of this tool result; re-run the tool if needed]`,
     );
   });
 });

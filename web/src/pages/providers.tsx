@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { BrainModeCard } from "@/components/brain-mode";
 import { BrainSection } from "@/components/brain-section";
 import { KeysHelp } from "@/components/keys-help";
 import { ProvidersSkeleton } from "@/components/page-skeletons";
@@ -571,6 +572,8 @@ export function ProvidersPage() {
           </Button>
         </div>
       </section>
+
+      <BrainModeCard />
 
       {state ? <BrainSection state={state} onSaved={setState} /> : null}
 

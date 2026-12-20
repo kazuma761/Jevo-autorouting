@@ -219,7 +219,7 @@ describe("compaction over a re-encoded body", () => {
     const encoded = JSON.stringify(out);
     // The call survives, its long result is truncated rather than lost.
     expect(encoded).toContain('"tool_calls"');
-    expect(encoded).toContain("jevonian truncated");
+    expect(encoded).toContain("jevo truncated");
     expect(encoded).toContain("Never edit src/generated");
     // The original chat shape and tool-call arguments survive; only the result text shrinks.
     expect(result.stats.charsAfter).toBeLessThan(result.stats.charsBefore / 2);

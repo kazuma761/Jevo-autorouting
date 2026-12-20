@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const UPDATE_INTERVAL_MS = 24 * 60 * 60 * 1_000;
-export const PACKAGE_NAME = "jevonian";
+export const PACKAGE_NAME = "jevo";
 
 export type InstallChannel = "npm" | "pnpm" | "source" | "unknown";
 
@@ -72,7 +72,7 @@ function shellQuote(value: string): string {
 /**
  * Prefer the package manager next to the Node that is running this binary.
  * PATH `npm` may be a shim (e.g. vite-plus `vp`) that installs into a different
- * Node prefix than the one serving `jevonian` on PATH.
+ * Node prefix than the one serving `jevo` on PATH.
  */
 export function resolvePackageManagerBin(
   channel: "npm" | "pnpm",
@@ -88,7 +88,7 @@ export function detectInstallation(
   entry = process.argv[1] ?? "",
   execPath = process.execPath,
 ): Installation {
-  const override = process.env.JEVONIAN_INSTALL_CHANNEL;
+  const override = process.env.JEVO_INSTALL_CHANNEL;
   if (override === "npm" || override === "pnpm") {
     const bin = resolvePackageManagerBin(override, execPath);
     return {
@@ -100,11 +100,11 @@ export function detectInstallation(
   if (override === "source" || override === "unknown") return { channel: override };
 
   const path = resolveEntry(entry).replaceAll("\\", "/");
-  if (path.includes("/node_modules/.pnpm/") && path.includes("/node_modules/jevonian/")) {
+  if (path.includes("/node_modules/.pnpm/") && path.includes("/node_modules/jevo/")) {
     const bin = resolvePackageManagerBin("pnpm", execPath);
     return { channel: "pnpm", ...(bin ? { bin } : {}), command: installCommand("pnpm", { bin }) };
   }
-  if (path.includes("/node_modules/jevonian/")) {
+  if (path.includes("/node_modules/jevo/")) {
     const channel: "npm" | "pnpm" =
       path.includes("/pnpm/") || path.includes("/.pnpm/") ? "pnpm" : "npm";
     const bin = resolvePackageManagerBin(channel, execPath);
@@ -172,7 +172,7 @@ export function formatUpdateNotice(
   options: { updateCommand?: string; colors?: boolean } = {},
 ): string | undefined {
   if (!status.latest) return undefined;
-  const command = options.updateCommand ?? "jevonian update";
+  const command = options.updateCommand ?? "jevo update";
   const color = options.colors ?? Boolean(process.stderr.isTTY);
   const paint = (code: string, value: string): string =>
     color ? `${code}${value}${ANSI.reset}` : value;
@@ -202,7 +202,7 @@ export function formatUpdateNotice(
 }
 
 async function fetchRegistryVersion(): Promise<string> {
-  const url = process.env.JEVONIAN_NPM_REGISTRY ?? "https://registry.npmjs.org/jevonian/latest";
+  const url = process.env.JEVO_NPM_REGISTRY ?? "https://registry.npmjs.org/jevo/latest";
   const response = await fetch(url, {
     headers: { accept: "application/json", "user-agent": `${PACKAGE_NAME}-update-check` },
     signal: AbortSignal.timeout(5_000),

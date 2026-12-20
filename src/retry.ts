@@ -45,7 +45,7 @@ const RETRYABLE_STATUS = new Set([408, 500, 502, 503, 504]);
 /** Retries after the first attempt. Three attempts total, so one bad window is absorbed. */
 const DEFAULT_RETRIES = 2;
 
-/** A ceiling for `JEVONIAN_UPSTREAM_RETRIES`, so a typo cannot turn into a retry storm. */
+/** A ceiling for `JEVO_UPSTREAM_RETRIES`, so a typo cannot turn into a retry storm. */
 const MAX_RETRIES = 5;
 
 const BASE_DELAY_MS = 250;
@@ -143,9 +143,9 @@ export function describeFetchError(error: unknown): string {
   return parts.length === 0 ? String(error) : parts.join(" caused by ");
 }
 
-/** Retries to allow after the first attempt, from `JEVONIAN_UPSTREAM_RETRIES`. */
+/** Retries to allow after the first attempt, from `JEVO_UPSTREAM_RETRIES`. */
 export function configuredRetries(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = (env.JEVONIAN_UPSTREAM_RETRIES ?? "").trim();
+  const raw = (env.JEVO_UPSTREAM_RETRIES ?? "").trim();
   if (raw.length === 0) return DEFAULT_RETRIES;
   const parsed = Number.parseInt(raw, 10);
   // An unparseable or negative value falls back to the default rather than disabling retries:

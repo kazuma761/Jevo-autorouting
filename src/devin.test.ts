@@ -147,7 +147,7 @@ describe("Devin request wire", () => {
 
     const request = unframe(buildDevinChatRequest("secret", { messages: [] }, "swe-1-6-slow"));
     const meta = sub(request, 1);
-    const version = process.env.JEVONIAN_DEVIN_CLIENT_VERSION || "3000.11.3";
+    const version = process.env.JEVO_DEVIN_CLIENT_VERSION || "3000.11.3";
     expect(fields(meta, 3)).toHaveLength(1);
     expect(str(meta, 1)).toBe("chisel");
     expect(str(meta, 2)).toBe(version);
