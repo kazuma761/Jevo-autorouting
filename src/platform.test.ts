@@ -17,6 +17,7 @@ import {
   TORCH_CPU_INDEX,
   venvExecutable,
   vonServeArgs,
+  VonManager,
   vonServeEnv,
 } from "./von";
 
@@ -258,5 +259,25 @@ describe("background router pid file", () => {
 describe("stopping the background router on Windows", () => {
   it("ends the whole process tree so Von stops with the router", () => {
     expect(stopCommandArgs(4321)).toEqual(["/pid", "4321", "/T", "/F"]);
+  });
+});
+
+describe("Von start status", () => {
+  it("reports starting at once, before any install or spawn", async () => {
+    const previous = process.env.JEVO_VON_DIR;
+    process.env.JEVO_VON_DIR = join(process.cwd(), ".tmp-von-start-test");
+    try {
+      const von = new VonManager(() => parseConfig({ brainMode: "offline" }));
+      const run = von.start();
+      // Read before yielding, and stop before the start body runs, so nothing installs.
+      const status = von.status();
+      von.stop();
+      expect((await status).phase).toBe("starting");
+      await run;
+      expect((await von.status()).phase).toBe("not-installed");
+    } finally {
+      if (previous === undefined) delete process.env.JEVO_VON_DIR;
+      else process.env.JEVO_VON_DIR = previous;
+    }
   });
 });
