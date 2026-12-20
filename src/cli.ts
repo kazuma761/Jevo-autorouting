@@ -5,7 +5,7 @@ import { serve } from "@hono/node-server";
 
 import type { AppState } from "./admin";
 import { brainCredentialName, findJevChannel } from "./brain";
-import { openBrowserOnce } from "./browser";
+import { launchBrowser, openBrowserOnce } from "./browser";
 import { catalogPath, discoverProviderModels, loadCatalog, refreshCatalog } from "./catalog";
 import { catalogStatus, refreshCatalogCaches, scheduleCatalogSync } from "./catalog-sync";
 import {
@@ -865,20 +865,6 @@ async function init(): Promise<void> {
   }
   console.log("Welcome to Jevo. Let's add your first provider.");
   await addProvider();
-}
-
-function launchBrowser(url: string): void {
-  try {
-    if (process.platform === "darwin") {
-      spawn("open", [url], { stdio: "ignore", detached: true }).unref();
-    } else if (process.platform === "win32") {
-      spawn("cmd", ["/c", "start", "", url], { stdio: "ignore", detached: true }).unref();
-    } else {
-      spawn("xdg-open", [url], { stdio: "ignore", detached: true }).unref();
-    }
-  } catch {
-    return;
-  }
 }
 
 /**

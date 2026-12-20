@@ -16,16 +16,19 @@ type ThemeProviderState = {
   setTheme: (theme: Theme) => void;
 };
 
+/** Jevo's dashboard is designed dark; light and system stay one click away in the sidebar. */
+export const DEFAULT_THEME: Theme = "dark";
+
 const initialState: ThemeProviderState = {
-  theme: "system",
-  resolvedTheme: "light",
+  theme: DEFAULT_THEME,
+  resolvedTheme: "dark",
   setTheme: () => null,
 };
 
 const ThemeProviderContext = React.createContext<ThemeProviderState>(initialState);
 
 function systemTheme(): "dark" | "light" {
-  if (typeof window === "undefined") return "light";
+  if (typeof window === "undefined") return "dark";
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
@@ -58,7 +61,7 @@ export function applyThemeClass(theme: Theme): "dark" | "light" {
 
 export function ThemeProvider({
   children,
-  defaultTheme = "system",
+  defaultTheme = DEFAULT_THEME,
   storageKey = THEME_STORAGE_KEY,
 }: ThemeProviderProps) {
   const [theme, setThemeState] = React.useState<Theme>(() =>
@@ -66,7 +69,7 @@ export function ThemeProvider({
   );
   const [resolvedTheme, setResolvedTheme] = React.useState<"dark" | "light">(() =>
     typeof window === "undefined"
-      ? "light"
+      ? "dark"
       : applyThemeClass(readStoredTheme(storageKey, defaultTheme)),
   );
 

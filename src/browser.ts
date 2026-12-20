@@ -26,14 +26,19 @@ export interface OpenBrowserResult {
   reason: "opened" | "already-open";
 }
 
-function defaultLaunch(url: string): void {
-  if (process.platform === "darwin") {
-    spawn("open", [url], { stdio: "ignore", detached: true }).unref();
-  } else if (process.platform === "win32") {
-    spawn("cmd", ["/c", "start", "", url], { stdio: "ignore", detached: true }).unref();
-  } else {
-    spawn("xdg-open", [url], { stdio: "ignore", detached: true }).unref();
-  }
+/** Open a URL in the default browser; a missing opener is ignored, never thrown. */
+export function launchBrowser(url: string): void {
+  const [command, args]: [string, string[]] =
+    process.platform === "darwin"
+      ? ["open", [url]]
+      : process.platform === "win32"
+        ? ["cmd", ["/c", "start", "", url]]
+        : ["xdg-open", [url]];
+  // A machine without an opener (headless Linux, a container, WSL) must not crash the router:
+  // the URL is printed on startup anyway.
+  const child = spawn(command, args, { stdio: "ignore", detached: true });
+  child.on("error", () => {});
+  child.unref();
 }
 
 function readState(path: string): BrowserState | undefined {
@@ -64,7 +69,7 @@ export function shouldSkipBrowserOpen(state: BrowserState | undefined): boolean 
  * with one, the first call opens and later calls reuse the tab.
  */
 export function openBrowserOnce(url: string, options: OpenBrowserOptions = {}): OpenBrowserResult {
-  const launch = options.launch ?? defaultLaunch;
+  const launch = options.launch ?? launchBrowser;
   if (!options.statePath) {
     launch(url);
     return { opened: true, reason: "opened" };
