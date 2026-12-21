@@ -385,6 +385,12 @@ export class VonManager {
     const generation = this.generation;
     this.startingGeneration = generation;
     const stopped = () => this.generation !== generation;
+    // Report the start at once, so a status read right after this call does not show "stopped".
+    if (this.phase !== "installing" && this.phase !== "running") {
+      this.phase = "starting";
+      this.step = "Starting Von";
+      this.error = undefined;
+    }
     let run: Promise<void> | undefined;
     run = (async () => {
       try {
